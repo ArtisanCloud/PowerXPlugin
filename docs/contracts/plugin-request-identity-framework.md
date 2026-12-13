@@ -1,12 +1,12 @@
 # Framework 插件请求身份接入
 
-更新：2026-10-11。依据 [Core 正式合同](../../../../PowerX/docs/contracts/plugin-request-identity.md) 、[WS 实时复核合同](../../../../PowerX/docs/contracts/plugin-ws-revalidation.md) 和 [OpenAPI](../../../../PowerX/specs/018-plugin-request-identity/contracts/identity-context.openapi.yaml)。
+更新于 2026-12-12。依据 [Core 正式合同](../../../../PowerX/docs/contracts/plugin-request-identity.md) 、[WS 实时复核合同](../../../../PowerX/docs/contracts/plugin-ws-revalidation.md) 和 [OpenAPI](../../../../PowerX/specs/018-plugin-request-identity/contracts/identity-context.openapi.yaml)。
 
 ## 1. 当前交付范围
 
 Go/.NET 已实现强类型票据解析、严格身份结果校验、middleware 和 WS 生命周期。Skeleton、scaffold、CLI 内嵌模板已同步。前端桥接 v2 保持宿主用户会话管理，同时识别正式的用户、服务凭据和票据错误码。
 
-开发期继续使用本地 Go `replace`、Nuxt `file:` 和 .NET ProjectReference。没有修改发布版本、打 Tag 或发布包。真实安装及 Core/消费插件浏览器联调仍需另行验收。
+开发期继续使用本地 Go `replace`、Nuxt `file:` 和 .NET ProjectReference。Go Skeleton 的 Base 0.1.9 使用宿主进程凭据和按请求交换的短期凭证。此变更仅涉及 Go 运行时，API Key 和显式绑定单租户的客户端维持原有方式。
 
 ## 2. 调用链与接口
 
@@ -21,7 +21,11 @@ sequenceDiagram
  C->>P: 插件业务 JWT + 身份票据
  P->>P: 验证插件业务 JWT
  P->>F: ResolveDelegatedIdentity(context_ticket)
- F->>C: 本插件 STS/API Key + 固定 typed invocation
+ opt 宿主管理的 Go 插件
+ F->>C: 插件 STS 和网关票据
+ C-->>F: 仅限该票据的短期凭证
+ end
+ F->>C: 服务凭据与对应的固定操作
  C-->>F: 当前权威身份及插件权限
  F-->>P: 完整强类型结果
  P->>P: 核对原请求并执行业务 RBAC
@@ -32,16 +36,28 @@ sequenceDiagram
 Go：
 
 ```go
-client, err := delegated.NewCoreClient(delegated.CoreClientConfig{
+client, err := delegated.NewRuntimeIdentityClient(delegated.CoreClientConfig{
     BaseURL: hostBaseURL,
     PluginID: pluginID,
-    Tokens: serverSTSTokenProvider,
+    APIPrefix: gateway.APIPrefix,
+    Timeout: gateway.Timeout,
+    Tokens: delegated.TokenProviderFunc(sts.RuntimeToken),
 })
 // API Key 使用 NewCoreClientWithAPIKey(config, serverOwnedKey)。
 identity, err := client.ResolveDelegatedIdentity(ctx, contracts.DelegatedIdentityQuery{
     ContextTicket: coreInjectedTicket,
 })
 ```
+
+单个宿主进程服务多个租户时，启动用的 STS 始终归属系统租户。Go Framework 在 HTTP 请求和 WS 握手时调用 `exchange_request_credential`，每次 WS 消息复核时调用 `exchange_ws_credential`。服务端按原票据或连接句柄验证目标租户的授权。查询与交换共用同一枚进程 STS 和超时预算。短期凭证只存在本次调用内，最长 30 秒，不能代替进程 STS 访问其他能力。
+
+Skeleton 使用 `PowerXSTSTokenProvider.RuntimeToken` 获取进程 STS。即使同时配置静态令牌，宿主身份解析也只读取 STS。进程 STS 在到期前刷新，刷新窗口为有效期的五分之一，最长 60 秒。没有有效期的响应会被拒绝。
+
+第一次调用只发送操作和请求证明。第二次调用保留相同的 Bearer 和请求证明，另将短期凭证写入 `payload.body.access_token`。HTTP 请求和 WS 复核每次都重新交换短期凭证。交换或复核失败时，当前操作终止，不能用上一次的结果继续处理。WS 复核还会核对返回的句柄与当前连接一致。
+
+进程 STS 鉴权失败返回 401，授权拒绝返回 403，服务不可用返回 503。Core 返回的 `plugin_purchase_required`、`plugin_entitlement_inactive` 和 `plugin_purchase_unavailable` 等业务错误码会保留。
+
+先升级 PowerX Core，再更新插件后端。Go 插件在 `SetIdentityResolver` 使用上述构造器即可，其他目录、授权和服务调用继续使用已有客户端。显式的单租户 STS 继续使用 `NewCoreClient`。本地模拟使用 `NewCoreClientWithAPIKey`。交换失败直接返回原始错误码，禁止改用进程身份重试或信任浏览器传来的租户。
 
 .NET：`PowerXIamClientOptions.PluginId` 配置当前插件；`Credentials` 接受后端 `IServiceCredentialProvider`。显式静态服务凭据可通过 `Credential` 与 `AuthScheme` 配置。`IDelegatedIdentityService.ResolveDelegatedIdentity(DelegatedIdentityQuery, CancellationToken)` 使用同一固定 typed invocation。
 

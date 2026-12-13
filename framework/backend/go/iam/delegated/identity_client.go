@@ -6,11 +6,31 @@ import (
 	"encoding/json"
 	"io"
 	"net/http"
+	"regexp"
+	"strings"
 	"time"
 
 	"github.com/ArtisanCloud/PowerXPlugin/framework/backend/go/iam/contracts"
 	iamerrors "github.com/ArtisanCloud/PowerXPlugin/framework/backend/go/iam/errors"
 )
+
+// NewRuntimeIdentityClient binds host-managed STS to each incoming request or
+// WS handle. The runtime token is never switched to a tenant from a header.
+func NewRuntimeIdentityClient(cfg CoreClientConfig) (*CoreClient, error) {
+	client, err := NewCoreClient(cfg)
+	if err != nil {
+		return nil, err
+	}
+	if client.pluginID == "" {
+		return nil, iamerrors.New(iamerrors.CodeAdapterNotBound, iamerrors.CodeAdapterNotBound)
+	}
+	client.exchangeIdentity = true
+	return client, nil
+}
+
+const identityCredentialSchema = "powerx.iam.plugin-identity-credential/v1"
+
+var identityCredentialPattern = regexp.MustCompile(`^pxic_v1_[A-Za-z0-9_-]{43}$`)
 
 // IdentityRequestError retains diagnostic identifiers without keeping an
 // upstream message/body which could echo the proof or service credential.
@@ -73,6 +93,9 @@ func (c *CoreClient) RevalidateWSIdentity(ctx context.Context, in contracts.WSId
 	if err = out.Validate(c.pluginID, time.Now()); err != nil {
 		return nil, err
 	}
+	if out.WSRevalidationHandle != in.Handle {
+		return nil, iamerrors.New("IAM_WS_IDENTITY_MISMATCH", "IAM_WS_IDENTITY_MISMATCH")
+	}
 	return out, nil
 }
 
@@ -83,14 +106,77 @@ func (c *CoreClient) invokeIdentity(ctx context.Context, operation string, input
 	ctx, cancel := context.WithTimeout(ctx, c.timeout)
 	defer cancel()
 	credential, err := c.tokens.Token(ctx)
-	if err != nil || credential == "" {
+	if err != nil {
+		// Only forward known machine codes. An STS transport error may contain secrets.
+		if ctx.Err() != nil {
+			return nil, ctx.Err()
+		}
+		code := iamerrors.CodeOf(err)
+		switch code {
+		case iamerrors.CodeContextUnavailable, iamerrors.CodeServiceCredentialExpired,
+			iamerrors.CodeServiceCredentialInvalid, "IAM_CONTEXT_SERVICE_FORBIDDEN", iamerrors.CodeAdapterNotBound:
+			return nil, iamerrors.New(code, code)
+		default:
+			return nil, iamerrors.New(iamerrors.CodeContextUnavailable, iamerrors.CodeContextUnavailable)
+		}
+	}
+	if strings.TrimSpace(credential) == "" {
 		return nil, iamerrors.New(iamerrors.CodeServiceCredentialInvalid, iamerrors.CodeServiceCredentialInvalid)
+	}
+	// Both calls share a deadline and a single STS issuance, even if a background
+	// task rotates the process credential during the exchange.
+	var accessToken string
+	if c.exchangeIdentity {
+		accessToken, err = c.exchangeIdentityCredential(ctx, credential, operation, input)
+		if err != nil {
+			return nil, err
+		}
+	}
+	return c.sendIdentity(ctx, credential, operation, input, accessToken)
+}
+
+// A grant authorizes only the exact proof sent with this operation. Never put it
+// on CoreClient, into the STS cache, or into the Authorization header.
+func (c *CoreClient) exchangeIdentityCredential(ctx context.Context, credential, operation string, input map[string]string) (string, error) {
+	var exchange string
+	switch operation {
+	case "resolve_request_identity":
+		exchange = "exchange_request_credential"
+	case "revalidate_ws_identity":
+		exchange = "exchange_ws_credential"
+	default:
+		return "", iamerrors.New(iamerrors.CodeContextInvalidArgument, iamerrors.CodeContextInvalidArgument)
+	}
+	raw, err := c.sendIdentity(ctx, credential, exchange, input, "")
+	if err != nil {
+		return "", err
+	}
+	var grant struct {
+		Schema      string    `json:"schema"`
+		AccessToken string    `json:"access_token"`
+		ExpiresAt   time.Time `json:"expires_at"`
+	}
+	d := json.NewDecoder(bytes.NewReader(raw))
+	d.DisallowUnknownFields()
+	now := time.Now()
+	if d.Decode(&grant) != nil || grant.Schema != identityCredentialSchema ||
+		!identityCredentialPattern.MatchString(grant.AccessToken) ||
+		!now.Before(grant.ExpiresAt) || grant.ExpiresAt.After(now.Add(30*time.Second)) {
+		return "", iamerrors.New(iamerrors.CodeIdentityResponseInvalid, iamerrors.CodeIdentityResponseInvalid)
+	}
+	return grant.AccessToken, nil
+}
+
+func (c *CoreClient) sendIdentity(ctx context.Context, credential, operation string, input map[string]string, accessToken string) (json.RawMessage, error) {
+	request := map[string]any{"operation": operation, "request": input}
+	if accessToken != "" {
+		request["access_token"] = accessToken
 	}
 	body := struct {
 		CapabilityID      string `json:"capability_id"`
 		PreferredProtocol string `json:"preferred_protocol"`
 		Payload           any    `json:"payload"`
-	}{contracts.IdentityContextCapability, "core_internal", map[string]any{"body": map[string]any{"operation": operation, "request": input}}}
+	}{contracts.IdentityContextCapability, "core_internal", map[string]any{"body": request}}
 	raw, err := json.Marshal(body)
 	if err != nil {
 		return nil, iamerrors.New(iamerrors.CodeContextInvalidArgument, iamerrors.CodeContextInvalidArgument)

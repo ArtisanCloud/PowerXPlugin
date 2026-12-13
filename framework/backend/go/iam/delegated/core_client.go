@@ -40,12 +40,13 @@ type CoreClientConfig struct {
 // and authorization Host Contracts. Tenant scope is never serialised: Core
 // derives it from the service credential.
 type CoreClient struct {
-	pluginID   string
-	baseURL    string
-	tokens     TokenProvider
-	timeout    time.Duration
-	client     *http.Client
-	authScheme string
+	pluginID         string
+	baseURL          string
+	tokens           TokenProvider
+	timeout          time.Duration
+	client           *http.Client
+	authScheme       string
+	exchangeIdentity bool
 }
 
 func NewCoreClient(cfg CoreClientConfig) (*CoreClient, error) {

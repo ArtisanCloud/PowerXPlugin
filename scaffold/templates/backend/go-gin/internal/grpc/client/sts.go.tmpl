@@ -3,6 +3,7 @@ package client
 import (
 	"context"
 	"errors"
+	"strings"
 	"sync"
 	"time"
 )
@@ -31,9 +32,10 @@ type TokenManager struct {
 	ttl          time.Duration
 
 	// runtime
-	mu     sync.RWMutex
-	token  string
-	expiry time.Time
+	mu        sync.RWMutex
+	token     string
+	expiry    time.Time
+	refreshAt time.Time
 
 	exchange func(ctx context.Context, req *STSExchangeRequest) (*STSExchangeResponse, error)
 }
@@ -65,8 +67,7 @@ func (m *TokenManager) peek() (string, bool) {
 	if m.token == "" {
 		return "", false
 	}
-	// 预留 60s 刷新窗口
-	if time.Now().After(m.expiry.Add(-60 * time.Second)) {
+	if !time.Now().Before(m.refreshAt) {
 		return "", false
 	}
 	return m.token, true
@@ -76,7 +77,10 @@ func (m *TokenManager) refresh(ctx context.Context) (string, time.Time, error) {
 	m.mu.Lock()
 	defer m.mu.Unlock()
 	// double-check after acquiring lock
-	if m.token != "" && time.Now().Before(m.expiry.Add(-60*time.Second)) {
+	if err := ctx.Err(); err != nil {
+		return "", time.Time{}, err
+	}
+	if m.token != "" && time.Now().Before(m.refreshAt) {
 		return m.token, m.expiry, nil
 	}
 	if m.exchange == nil {
@@ -89,19 +93,24 @@ func (m *TokenManager) refresh(ctx context.Context) (string, time.Time, error) {
 		Scope:        m.scope,
 		TTL:          int32(m.ttl / time.Second),
 	}
+	started := time.Now()
 	resp, err := m.exchange(ctx, req)
 	if err != nil {
 		return "", time.Time{}, err
 	}
-	if resp == nil || resp.AccessToken == "" {
-		return "", time.Time{}, errors.New("empty access token from STS")
+	if resp == nil || strings.TrimSpace(resp.AccessToken) == "" || resp.ExpiresIn <= 0 {
+		return "", time.Time{}, errors.New("STS_RESPONSE_INVALID")
 	}
+	// Bound the refresh window for short-lived process tokens. A fixed 60s
+	// window would force every concurrent caller to issue another token.
 	ttl := time.Duration(resp.ExpiresIn) * time.Second
-	if ttl <= 0 {
-		ttl = m.ttl
+	expiry := started.Add(ttl)
+	if !time.Now().Before(expiry) {
+		return "", time.Time{}, errors.New("STS_RESPONSE_EXPIRED")
 	}
-	m.token = resp.AccessToken
-	m.expiry = time.Now().Add(ttl)
+	m.token = strings.TrimSpace(resp.AccessToken)
+	m.expiry = expiry
+	m.refreshAt = expiry.Add(-min(60*time.Second, ttl/5))
 	return m.token, m.expiry, nil
 }
 
@@ -110,6 +119,7 @@ func (m *TokenManager) Invalidate() {
 	m.mu.Lock()
 	m.token = ""
 	m.expiry = time.Time{}
+	m.refreshAt = time.Time{}
 	m.mu.Unlock()
 }
 

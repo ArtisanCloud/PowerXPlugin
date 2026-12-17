@@ -1,0 +1,4 @@
+grpcio==1.86.1
+grpcio-tools==1.86.1
+protobuf==7.37.0
+typing-extensions==4.16.0

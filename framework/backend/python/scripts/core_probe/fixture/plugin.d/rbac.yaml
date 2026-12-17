@@ -1,0 +1,43 @@
+permissions:
+  - type: action
+    module: demo
+    resource: sample
+    action: read
+    permission_code: demo.sample:read
+    title_i18n: {en: "Read sample", zh-CN: "读取样例"}
+    description_i18n: {en: "Read test data", zh-CN: "读取合成测试数据"}
+    risk_level: low
+    data_scope: tenant
+    default_role_grants: [role_admin, role_owner]
+  - type: api
+    module: demo
+    resource: sample_api
+    action: read
+    permission_code: demo.sample_api:read
+    business_permission_code: demo.sample:read
+    title_i18n: {en: "Read sample API", zh-CN: "读取样例接口"}
+    description_i18n: {en: "Read test resource", zh-CN: "读取合成测试资源"}
+    risk_level: low
+    data_scope: tenant
+    default_role_grants: [role_admin, role_owner]
+    protocol_bindings:
+      - channel: rest
+        method: GET
+        path: /demo
+        actor_context: admin_user
+        resource_scope: tenant
+rbac:
+  resources:
+    - resource: sample
+      actions: [read]
+    - resource: sample_api
+      actions: [read]
+routes:
+  basePath: /api/v1
+  permissions:
+    - method: GET
+      path: /demo
+      permission:
+        module: demo
+        resource: sample_api
+        action: read

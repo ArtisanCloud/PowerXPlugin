@@ -1,0 +1,47 @@
+[build-system]
+requires = ["hatchling==1.33.0"]
+build-backend = "hatchling.build"
+
+[project]
+name = "powerx-plugin"
+version = "0.1.0.dev1"
+description = "PowerX Python 插件运行时"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = []
+
+[project.optional-dependencies]
+db = ["psycopg[binary,pool]>=3.2,<4"]
+flask = ["Flask>=3.1,<4"]
+fastapi = ["fastapi>=0.128,<1"]
+host = ["grpcio>=1.64,<2", "protobuf>=5.29,<8"]
+
+[dependency-groups]
+typecheck = ["mypy==1.20.2","types-protobuf==7.35.1.20261215","types-grpcio==1.85.0.20261122"]
+test = ["pytest>=8,<10", "httpx>=0.28,<1", "uvicorn>=0.40,<1", "coverage>=7.6,<8"]
+build = ["build==1.6.1", "hatchling==1.33.0", "ruff==0.17.7"]
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/powerx_plugin"]
+
+[tool.hatch.build.targets.sdist]
+include = ["src", "tests", "examples", "scripts", "README.md", "pyproject.toml", "uv.lock"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+addopts = "--strict-markers --strict-config"
+
+[tool.ruff]
+target-version = "py311"
+line-length = 100
+
+[tool.ruff.lint]
+select = ["E4", "E7", "E9", "F", "I", "B", "UP", "ASYNC", "RUF100"]
+
+[tool.ruff.lint.per-file-ignores]
+"src/powerx_plugin/_sts_contract.py" = ["E501"]
+
+[tool.mypy]
+python_version = "3.11"
+check_untyped_defs = true
+files = ["src/powerx_plugin"]

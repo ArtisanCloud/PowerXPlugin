@@ -1,0 +1,3 @@
+capabilities:
+  required:
+    - com.corex.iam.identity_context.service_read

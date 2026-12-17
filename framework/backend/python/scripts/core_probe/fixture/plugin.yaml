@@ -1,0 +1,30 @@
+id: org.example.demo
+name: Python HTTP Probe
+provider:
+  id: example
+  authority: https://example.invalid/api/v1
+version: 0.1.1
+description: Python HTTP probe
+runtime:
+  kind: process
+  entry: backend/bin/plugin
+  args: [wsgi]
+  env:
+    POWERX_PLUGIN_ID: org.example.demo
+    POWERX_PLUGIN_REGISTRATION_MODE: installed
+    POWERX_PROXY: "1"
+    POWERX_PROVIDER_MODE: delegated
+    POWERX_SECURITY_JWT_AUDIENCE: plugin:org.example.demo
+backend:
+  entry: backend/bin/plugin
+  port: 0
+  health: /healthz
+endpoints:
+  http_base_path: /api/v1
+catalogs:
+  rbac: ./plugin.d/rbac.yaml
+  capabilities: ./plugin.d/capabilities.yaml
+signature:
+  enabled: false
+metadata:
+  author: PowerX

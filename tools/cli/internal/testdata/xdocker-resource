@@ -1,0 +1,82 @@
+#!/usr/bin/env -S python3 -IB
+"""Isolated protocol fixture. Never contact a workstation or inspect real credentials."""
+import fcntl
+import hashlib
+import json
+import os
+from pathlib import Path
+import sys
+
+if sys.argv[1] == "complete-job":
+    _, action, rid = sys.argv
+    assert len(rid) == 32 and int(rid, 16) >= 0
+    print(json.dumps(dict(version=1, action=action, resource_id=rid, job_id=os.environ["XDOCKER_JOB_ID"])))
+    sys.exit(0)
+
+if sys.argv[1] == "register":
+    _, _, kind, path = sys.argv
+    job = os.environ["XDOCKER_JOB_ID"]
+    assert kind in ("job", "cache")
+    if kind == "job":
+        receipt = json.loads((Path(path) / ".home-task.json").read_text())
+        assert receipt["path"] == path and receipt["xdocker_job_id"] == job
+        assert receipt["registration_pending"] == "job"
+    rid = hashlib.sha256(path.encode()).hexdigest()[:32]
+    print(json.dumps(dict(version=1, action="register", resource_id=rid, job_id=job)))
+    sys.exit(0)
+
+assert sys.argv[1:3] == ["artifact", "--client"]
+assert "XDOCKER_JOB_ID" not in os.environ
+base = Path.home()
+assert (base / "fixture-only").is_file()
+state = base / ".local/state/px-plugin/home/com.example.fixture"
+assert Path(sys.argv[3]) == base / ".config/xdocker/artifact-com.example.fixture-home-backend.json"
+# A shared lock would succeed even if our caller had a shared lock.
+lock = os.open(state, os.O_RDONLY | os.O_DIRECTORY)
+fcntl.flock(lock, fcntl.LOCK_EX | fcntl.LOCK_NB)
+slot = json.loads((state / "registration.json").read_text())["components"]["backend"]
+assert not slot.get("pending") and not slot.get("retired")
+root = state / "backend/code/versions"
+request = json.load(sys.stdin)
+with (base / "requests").open("a") as out:
+    print(json.dumps(request), file=out)
+action = request["action"]
+mode = (base / "fixture-only").read_text()
+generation = 8 if (base / "changed").exists() else 7
+refs = dict(current=slot["current"]["sha256"], previous=slot.get("previous", {}).get("sha256"),
+            protected=sorted(p.name[5:] for p in (state / "backend").glob("keep-*")))
+result = dict(version=1, project="com.example.fixture", instance="home", component="backend",
+              action=action, generation=generation, references=refs)
+def lookup(sha):
+    traces = [json.loads(p.read_text()) for p in (state / "executions").glob("*.json")]
+    t, = [t for t in traces if t["artifact_sha256"] == sha]
+    assert t["status"] == "succeeded" and not t["cleanup_pending"] and t["finished_at"]
+    assert not Path(t["path"]).exists()
+    return dict(resource_id=sha[:32], release=sha, path=str(root / sha), origin=t["path"],
+                job_id=t["xdocker_job_id"], tool_id=t["execution_id"], revision=t["source_sha256"],
+                derived_from=t["xdocker_resource_id"], released=1, removed=None)
+if action == "status":
+    result.update(root=str(root))
+    if mode == "wrong-root":
+        result["root"] = str(root.parent)
+    if "release" in request:
+        result["artifacts"] = [] if mode == "missing" else [lookup(request["release"])]
+        if mode == "ambiguous":
+            result["artifacts"] *= 2
+else:
+    if mode == "conflict" and generation == 7:
+        (base / "changed").touch()
+        sys.exit(125)
+    assert request["generation"] == generation
+    if action == "removed":
+        sha = request["release"]
+        assert not os.path.lexists(root / sha) and sha not in [refs["current"], refs["previous"], *refs["protected"]]
+        result.update(lookup(sha))
+        assert all(result[k] == request[k] for k in ("resource_id", "tool_id", "revision", "job_id", "release"))
+        result["removed"] = 1
+    else:
+        assert action == "sync" and set(request) == {"action", "generation", "request_id"}
+    if mode == "lost-"+action:
+        sys.exit(1)
+    result.update(generation=generation+1, request_id=request["request_id"], replayed=False)
+print(json.dumps(result))

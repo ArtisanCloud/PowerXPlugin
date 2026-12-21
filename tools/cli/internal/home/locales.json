@@ -1,5 +1,9 @@
 {
   "zh": {
+    "HOME_COMPLETION_PENDING": "工作目录已回收，XDocker 尚未确认。请按执行回执复核原调度任务，无需再次删除。",
+    "HOME_RESOURCE_PENDING": "XDocker 资源登记未确认，已停止构建并保留任务目录。请核对原调度任务和目录回执。",
+    "HOME_REPORT_PENDING": "XDocker 制品上报尚未确认。请核对组件授权、任务归还和现有版本，使用 home sync 重试上报，无需重复切换或删除。",
+    "report_sent": "已核对并同步当前组件的版本引用。",
     "HOME_SCHEDULE": "XDocker 任务未完成，请检查任务输出。",
     "HOME_CONFIG_SCOPE": "本次配置更新只允许修改 framework 段。",
     "HOME_CONFIG_PENDING": "配置更新中断，请使用原候选文件和 --apply 完成更新。",
@@ -7,7 +11,7 @@
     "config_applied": "已保存 Framework 选择，更新相应组件后生效。",
     "HOME_FRAMEWORK": "无法核实本地 Framework。请检查登记目录、模块、前端包和构建方式。",
     "summary": "管理 Home 上独立插件的开发容器",
-    "help": "在 Home 主机的独立插件根目录运行，或追加 --entry <目录>。\npx-plugin home init                         生成待审核的 deploy/home.yaml 或登记已审核的配置\npx-plugin home status [backend|web-admin]  核对容器、只读挂载、版本与探测\npx-plugin home start [backend|web-admin]   启动已登记的现有容器，已在运行则仅验证\n首次创建须单独获准后给 start 追加 --create\npx-plugin home update backend|web-admin    隔离构建并切换一个组件\npx-plugin home rollback [backend|web-admin] 恢复上个可用版本，多组件时须指定组件\n仅适用于获准的 Linux 开发实例，不接管现有服务。\n  px-plugin home configure --check|--apply --file deploy/home.next.yaml",
+    "help": "在 Home 主机的独立插件根目录运行，或追加 --entry <目录>。\npx-plugin home init                         生成待审核的 deploy/home.yaml 或登记已审核的配置\npx-plugin home status [backend|web-admin]  核对容器、只读挂载、版本与探测\npx-plugin home start [backend|web-admin]   启动已登记的现有容器，已在运行则仅验证\n首次创建须单独获准后给 start 追加 --create\npx-plugin home update backend|web-admin    隔离构建并切换一个组件\npx-plugin home rollback [backend|web-admin] 恢复上个可用版本，多组件时须指定组件\n仅适用于获准的 Linux 开发实例，不接管现有服务。\n  px-plugin home configure --check|--apply --file deploy/home.next.yaml\npx-plugin home sync backend|web-admin      在调度任务外重试版本上报，不切换服务",
     "review": "已生成 deploy/home.yaml，尚未登记或启动。核对主机、镜像、端口、只读验收路径和启动数据影响。确认仅更新代码后填写 startup: code-only，再执行 px-plugin home init。",
     "registered": "已登记，尚未启动。",
     "HOME_USAGE": "请使用 px-plugin home --help 查看用法。",
@@ -43,6 +47,10 @@
     "HOME_CREATE_REQUIRED": "尚无已登记的容器。先核对并复用现有开发入口。明确获准新建时才可在 start 后加 --create。"
   },
   "en": {
+    "HOME_COMPLETION_PENDING": "The workspace was removed but XDocker confirmation is pending. Check the original job and execution receipt. Do not remove it again.",
+    "HOME_RESOURCE_PENDING": "XDocker registration is unconfirmed. The build stopped with the job directory preserved. Check the original scheduler job and receipt.",
+    "HOME_REPORT_PENDING": "XDocker artifact reporting is pending. Check the grant, lease and versions. Retry with home sync without switching or removing versions again.",
+    "report_sent": "Component version references verified and synchronized.",
     "HOME_SCHEDULE": "The XDocker job did not complete. Inspect the task output.",
     "HOME_CONFIG_SCOPE": "Only the framework section can change.",
     "HOME_CONFIG_PENDING": "Finish the interrupted configuration update with the same candidate and --apply.",
@@ -50,7 +58,7 @@
     "config_applied": "Framework selection saved. Update the selected components to use it.",
     "HOME_FRAMEWORK": "Cannot verify the local Framework. Check the registered checkout, module, frontend packages and build command.",
     "summary": "Manage standalone plugin development containers on Home",
-    "help": "Run on the Home host at the standalone plugin root or append --entry <directory>.\npx-plugin home init                         Create a draft deploy/home.yaml or register reviewed settings\npx-plugin home status [backend|web-admin]  Verify container, mounts, versions and probes\npx-plugin home start [backend|web-admin]   Start registered containers or verify running services\nAppend --create to start only when first creation is authorized.\npx-plugin home update backend|web-admin    Build and switch one component\npx-plugin home rollback [backend|web-admin] Restore a previous release. Select one component for multi-service projects.\nFor authorized Linux development instances only. Existing services are never adopted.\n  px-plugin home configure --check|--apply --file deploy/home.next.yaml",
+    "help": "Run on the Home host at the standalone plugin root or append --entry <directory>.\npx-plugin home init                         Create a draft deploy/home.yaml or register reviewed settings\npx-plugin home status [backend|web-admin]  Verify container, mounts, versions and probes\npx-plugin home start [backend|web-admin]   Start registered containers or verify running services\nAppend --create to start only when first creation is authorized.\npx-plugin home update backend|web-admin    Build and switch one component\npx-plugin home rollback [backend|web-admin] Restore a previous release. Select one component for multi-service projects.\nFor authorized Linux development instances only. Existing services are never adopted.\n  px-plugin home configure --check|--apply --file deploy/home.next.yaml\npx-plugin home sync backend|web-admin      Retry artifact reporting outside the scheduler without switching services",
     "review": "Draft deploy/home.yaml created. No registration or start yet. Review host, images, ports, read-only probes and startup data effects. Set startup: code-only only after review and rerun px-plugin home init.",
     "registered": "Registered. No services started.",
     "HOME_USAGE": "See px-plugin home --help for usage.",

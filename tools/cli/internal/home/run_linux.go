@@ -16,6 +16,14 @@ func execute(ctx context.Context, req request) (result, error) {
 	if e != nil {
 		return res, e
 	}
+	if req.action == "sync" {
+		res.Plugin = p.id
+		if err := p.syncNow(ctx, req.component); err != nil {
+			return res, err
+		}
+		res.Message = "report_sent"
+		return res, nil
+	}
 	if req.action == "update" || req.create {
 		need, err := buildjob.NeedsSchedule()
 		if err != nil {
@@ -29,13 +37,22 @@ func execute(ctx context.Context, req request) (result, error) {
 			if req.create {
 				args = append(args, "--create")
 			}
-			if err = buildjob.Schedule(ctx, p.id, "build", os.Stdout, args...); err != nil {
+			err = buildjob.Schedule(ctx, p.id, "build", os.Stdout, args...)
+			// The outer process waits for the scope, not just the component lock.
+			reportErr := p.flushReports(ctx, req.component)
+			if err != nil {
 				return res, errors.New("HOME_SCHEDULE")
 			}
-			return res, nil
+			return res, reportErr
 		}
 	}
-	return p.apply(ctx, req, res)
+	res, e = p.apply(ctx, req, res)
+	if (req.action == "rollback" || req.action == "start" || req.action == "update") && os.Getenv("XDOCKER_JOB_ID") == "" {
+		if err := p.flushReports(ctx, req.component); e == nil {
+			e = err
+		}
+	}
+	return res, e
 }
 
 func (p *project) apply(ctx context.Context, req request, res result) (result, error) {
@@ -92,7 +109,18 @@ func (p *project) apply(ctx context.Context, req request, res result) (result, e
 		s := state.Components[name]
 		r := &report{Port: p.Components[name].Port, Image: s.Image}
 		res.Components[name] = r
+		changing := req.action == "update" || req.action == "rollback" || req.action == "start"
+		if changing {
+			if _, err := p.client(name); err != nil {
+				return res, err
+			}
+		}
 		err := p.run(ctx, req, name, state, r)
+		if changing && s.Current != nil && s.Pending == nil && s.Retired == nil {
+			if reportErr := p.requestSync(name); err == nil && reportErr != nil {
+				err = reportErr
+			}
+		}
 		r.Container, r.Current, r.Previous, r.Pending = s.Container, s.Current, s.Previous, s.Pending
 		if err != nil {
 			r.Status = err.Error()

@@ -92,7 +92,7 @@ func parse(args []string) (request, error) {
 			return r, errors.New("HOME_USAGE")
 		}
 	case "status", "start", "rollback":
-	case "update":
+	case "update", "sync":
 		if r.component == "" {
 			return r, errors.New("HOME_USAGE")
 		}

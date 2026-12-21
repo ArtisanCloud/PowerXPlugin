@@ -7,6 +7,7 @@ import (
 	"path/filepath"
 	"strings"
 	"syscall"
+	"time"
 )
 
 // The control file lives outside the read-only mount. A pending switch is
@@ -235,8 +236,32 @@ func (p *project) cleanup(name string, st *registration) error {
 			return e
 		}
 		if _, e = os.Lstat(filepath.Join(p.state, name, "keep-"+old.SHA)); errors.Is(e, os.ErrNotExist) {
+			// Only this branch has proved ownership and the absence of a pin.
+			// A missing directory during later recovery never implies removal.
+			observer, err := p.observer(name)
+			if err != nil {
+				return err
+			}
+			var proof string
+			ev := event{Action: "removed", Release: old.SHA, Source: old.Source}
+			if observer != nil {
+				proof, err = observer.enqueue(ev)
+				if err != nil {
+					return err
+				}
+			}
 			if e = os.RemoveAll(path); e != nil {
 				return e
+			}
+			if proof != "" {
+				if _, err = os.Lstat(path); !errors.Is(err, os.ErrNotExist) || syncDir(p.versions(name)) != nil {
+					return errReport
+				}
+				now := time.Now().UTC()
+				ev.Confirmed = &now
+				if err = ev.save(proof); err != nil {
+					return err
+				}
 			}
 		} else if e != nil {
 			return e

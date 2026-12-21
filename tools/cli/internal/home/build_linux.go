@@ -198,7 +198,11 @@ func (p *project) cleanupBuild(name, token string) error {
 	if err != nil {
 		return err
 	}
-	if err = job.Recover(p.state, "", nil); errors.Is(err, buildjob.ErrBusy) {
+	if err = job.Recover(p.state, "", nil); errors.Is(err, buildjob.ErrCompletion) {
+		return errors.New("HOME_COMPLETION_PENDING")
+	} else if errors.Is(err, buildjob.ErrRegistration) {
+		return errors.New("HOME_RESOURCE_PENDING")
+	} else if errors.Is(err, buildjob.ErrBusy) {
 		return errors.New("HOME_BUSY")
 	} else if err != nil {
 		return errors.New("HOME_STATE")
@@ -218,6 +222,9 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 		return err
 	}
 	if err = job.Create(uint64(p.Reserve) + uint64(c.BuildMiB)); err != nil {
+		if errors.Is(err, buildjob.ErrRegistration) {
+			return errors.New("HOME_RESOURCE_PENDING")
+		}
 		if errors.Is(err, buildjob.ErrSpace) {
 			return errors.New("HOME_SPACE")
 		}
@@ -225,8 +232,22 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 	}
 	trace, err := job.Trace(p.state, "")
 	defer func() {
-		cleanErr := job.Remove()
-		if cleanErr != nil {
+		if trace != nil {
+			if _, err := os.Lstat(job.Path); err == nil && trace.Refresh() != nil {
+				resultErr = errors.New("HOME_STATE")
+			}
+		}
+		cleanErr := resultErr
+		if !errors.Is(cleanErr, buildjob.ErrCompletion) {
+			cleanErr = job.Remove()
+		}
+		if errors.Is(cleanErr, buildjob.ErrCompletion) {
+			resultErr = errors.New("HOME_COMPLETION_PENDING")
+		} else if errors.Is(cleanErr, buildjob.ErrRegistration) {
+			resultErr = errors.New("HOME_RESOURCE_PENDING")
+		} else if errors.Is(cleanErr, buildjob.ErrBusy) {
+			resultErr = errors.New("HOME_BUSY")
+		} else if cleanErr != nil {
 			resultErr = errors.New("HOME_STATE")
 		}
 		if trace != nil {
@@ -237,7 +258,7 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 			if ctx.Err() != nil {
 				status = "cancelled"
 			}
-			if trace.Finish(status, cleanErr != nil) != nil {
+			if trace.Finish(status, cleanErr) != nil {
 				resultErr = errors.New("HOME_STATE")
 			}
 		}
@@ -329,7 +350,16 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 	if err = p.collect(name, src, out); err != nil {
 		return err
 	}
+	if err = trace.Refresh(); err != nil {
+		return errors.New("HOME_STATE")
+	}
 	if err = job.Remove(); err != nil {
+		if errors.Is(err, buildjob.ErrCompletion) {
+			return err
+		}
+		if errors.Is(err, buildjob.ErrBusy) {
+			return errors.New("HOME_BUSY")
+		}
 		return errors.New("HOME_STATE")
 	}
 	id, _, err := treeDigest(out)

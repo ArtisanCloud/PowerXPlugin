@@ -19,6 +19,104 @@ hash -r
 px-plugin --version
 ```
 
+## Home 独立插件开发
+
+仅适用于已获准使用的独立开发实例。本仓库提供开发版源码。检查本次构建的二进制与帮助，不要假设全局安装已经更新。在 Home 已核实的 Framework 隔离源码目录执行下列只读验证和编译。将输出放入本次任务目录，结束后清理。
+
+```bash
+# 在已经过工作站调度的前台任务内，使用本次任务的私有输出目录
+test -n "$XDOCKER_JOB_ID" && test -d "$HOME_BUILD_OUT" || exit 1
+go test -count=1 ./tools/cli/internal/{buildjob,home} ./tools/cli/cmd
+go build -trimpath -o "$HOME_BUILD_OUT/px-plugin" ./tools/cli/cmd/px-plugin
+"$HOME_BUILD_OUT/px-plugin" home --help
+```
+
+### 日常操作
+
+在 **Home 上对应的独立插件根目录**，将 `cli` 设为已核验的工具绝对路径。也可在命令末尾追加 `--entry <插件根目录>`。只运行符合当前任务的一行。
+
+| 目的 | 命令 |
+|---|---|
+| 核对已登记版本、容器 ID、PID、启动时间、端口、健康与业务读回 | `"$cli" home status` |
+| 启动已存在的后端开发容器 | `"$cli" home start backend` |
+| 仅更新后端 | `"$cli" home update backend` |
+| 仅更新管理端 | `"$cli" home update web-admin` |
+| 恢复上一版 | `"$cli" home rollback backend` 或 `"$cli" home rollback web-admin` |
+
+`status` 和 `start` 省略组件时依次处理全部已配置组件。组件逐个验证，前一个成功后不会因为后一个失败就恢复前一个。多组件项目回退须指明组件。所有变更按插件互斥，`HOME_BUSY` 时先等待正在执行的操作结束。
+
+### 首次接入
+
+须先确认项目访问入口、管理者和授权。现有原生、Compose、XDocker 或 Core 管理的服务沿用原有入口。此工具没有接管、迁移、安装或整栈重启操作。不要在已有实例旁新起同一项目。进入已获准接入的独立开发项目，执行 `"$cli" home init`。缺少配置时仅生成 `deploy/home.yaml` 草稿，不会启动服务。草稿根据 `plugin.yaml` 的进程声明选择组件。
+
+以下是仅后端的审核示例。替换端口和只读业务地址。确认开发数据隔离、启动不做迁移或业务写入、构建脚本可信、回退兼容后，才能把 `review-required` 改为 `code-only`。开关本身无法保证任意应用代码无副作用。
+
+```yaml
+version: 1
+host: home-pc-ubuntu
+startup: review-required
+timeout_seconds: 45
+reserve_mib: 512
+components:
+  backend:
+    image: alpine:3.22
+    port: 18091
+    container_port: 8080
+    health: /healthz
+    readback: /api/v1/version
+    expect: '"version"'
+    build_mib: 1024
+```
+
+- `host` 必须与 Linux 主机及本机 Docker daemon 名称一致。使用有本机 Docker 权限的普通账号，固定访问 `/var/run/docker.sock`，本机发布端口限定在 `127.0.0.1`。两个端口都取 1024 至 65535。不要把生产凭据、网关授权或宿主安装参数放进此文件。
+- `health` 默认取清单。另行指定不带参数、无需凭据、无副作用的 `readback`，必须与健康地址不同。两者均需直接返回 HTTP 2xx。设置 `expect` 时业务响应前 1 MiB 内还必须含该字符串。不会跟随重定向。启动验证默认允许 45 秒，可设 2 到 300 秒。
+- `image` 必须已在本机，且不声明自动数据卷。登记时固定实际镜像 ID。开发运行采用当前用户、只读根文件系统、只读程序挂载、临时 `/tmp` 和限量 Docker 日志。应用必须能在这种环境运行，必须自行核对独立开发数据库等依赖。不会拉取镜像或新建数据库。
+- `backend` 从 `backend/bin/…` 读取清单入口，默认从项目的 `backend/` 读取源码，用临时 `.mod` 和 `.sum`、`GOWORK=off CGO_ENABLED=0` 和 `-mod=readonly` 构建 `./cmd/plugin`。输出只写入本次任务目录，编译前检查嵌入文件，编译后重新核对源码摘要。交付可执行文件、去除宿主运行环境的清单和公开 `plugin.d`。已有插件保持自己的 SDK 锁定，新生成项目需先核验所选 Framework SDK 同时包含模板引用的接口。生成时可用已有的 `--framework-version` 指定已验证版本。
+- `web-admin` 读取 `frontend.admin.process` 下的 Node 入口和唯一脚本参数，产物须在 `web-admin/.output/`。默认执行 `npm ci` 与 `npm run build`，需要项目已审核的 `package-lock.json`。缺锁时不自动安装其他依赖。静态管理端、不同目录结构和其他进程模型须另做适配。
+- 组件可用 `build: [node, build.mjs]` 声明替代构建命令，在组件的隔离源码目录直接执行参数数组。每条命令最多 30 分钟。普通文件隔离无法限制恶意代码。只运行已审核的编译脚本，不执行服务启动、数据库操作、镜像构建或发布。组件下额外的公开资源可用 `resources: [backend/assets]` 指明。程序包、资源和清单不得含私密信息。符号链接、特殊文件及禁止的运行文件会被排除或阻止切换。
+
+审核完成后再次执行 `"$cli" home init`，只登记主机、项目、配置、镜像和数据变更检查依据。**默认的 start 永远不会创建容器。** 获得针对这一组件的新建授权，确认端口空闲、无重复服务并安排好清理后，才可执行 `"$cli" home start backend --create` 或 `"$cli" home start web-admin --create`。启动后通过项目实际域名和业务界面验收。域名、证书与监控由原管理者维护。
+
+### 使用本地 Framework
+
+在首次登记前，把需要联调的组件写入 `deploy/home.yaml` 顶层。下例要求同时声明 `backend` 和 `web-admin` 两个组件。仅联调后端时，省略 `frontend`。未配置的组件使用项目自己的锁定依赖。已登记项目请保留 `deploy/home.yaml` 原件，在插件根目录准备完整的 `deploy/home.next.yaml`，只修改或移除顶层 `framework` 段。用以下命令先检查再应用。
+
+```bash
+"$cli" home configure --check --file deploy/home.next.yaml
+"$cli" home configure --apply --file deploy/home.next.yaml
+```
+
+检查会核对现有登记、挂载、镜像身份、受保护的版本和候选 SDK。应用只替换配置和登记摘要，保留容器、令牌、当前版本和上一版本。之后按需更新单个组件。撤销时将原配置作为候选重新执行上述流程。写入中断出现 `HOME_CONFIG_PENDING` 时，使用相同候选重跑 --apply。直接改动原文件造成 `HOME_DRIFT` 时，先恢复登记时的原文件。
+
+```yaml
+framework:
+  mode: local
+  root: /data/workspace/X/PowerX/Core/Plugins/PowerXPlugin
+  backend: true
+  frontend: true
+```
+
+- 使用已审核的 Git 仓库真实根目录。启用本地引用的组件须使用内置构建命令。工具会核对模块名、包名及实际路径。无法核验时构建失败。
+- 后端只在临时模块文件中替换 `github.com/ArtisanCloud/PowerXPlugin/framework/backend/go`，并核对编译时实际引用的目录。管理端先用锁文件执行 `npm ci`，再在该任务的依赖目录中替换 Admin 和 Client 两个包的公开文件。插件原始依赖文件不会被改写。
+- 构建前后检查 Framework 提交、工作区改动状态和源码摘要。结果随组件版本记录在 `framework` 中。使用 `home update backend` 或 `home update web-admin` 只更新一个已登记组件。
+
+### 构建目录与缓存
+
+Home 使用 `/data/runtime/home-build-<UID>/job.<任务标识>/` 下的 `src`、`tmp` 和 `output`。首次运行前确认当前用户的构建根和共享 `go-cache` 已由工作站工具建立、属主正确且权限为 0700。`home update` 和获准的 `home start --create` 通过工作站申请 build。已有 `XDOCKER_JOB_ID` 时核对 cgroup 并复用。长期服务不放入前台队列。Home 登记目录下的 `executions/<执行 UUID>.json` 保留每次执行的归属记录，任务目录回收后仍可查阅。
+
+- 原生构建复用共享 Go 缓存和用户的 npm 下载缓存。
+
+### 产物、配置和恢复
+
+登记目录为 `${XDG_STATE_HOME:-$HOME/.local/state}/px-plugin/home/<插件 ID>/`，位于源码外，仅当前用户可访问。使用同一账号、状态根目录和已登记的真实源码路径。不要复制登记文件、改名认领其他容器或清空目录重试。
+
+- 需要开发配置时，登记前按组件开启 `use_env_file: true` 或 `mount_config: true`。前者读取 `private/<组件>.env`（0600，每行显式 `KEY=value`），后者将 `private/<组件>/`（0700）只读挂载到 `/run/px-config`。例如后端可在前者指定 `CONFIG_PATH=/run/px-config/config.yaml`。独立身份模式按项目决定，禁止从宿主安装参数继承。不得覆盖 `POWERX_PROXY`、`POWERX_PLUGIN_REGISTRATION_MODE`、`PORT`、`POWERX_BIND_ADDR`、`NITRO_PORT` 或 `NITRO_HOST`。
+- 构建前可用空间至少为 `reserve_mib + build_mib`，按实际峰值调整。构建中及切换前检查预留空间。该预算不是系统磁盘配额。程序只读挂载到 `/opt/px-plugin`，`current` 指向 `versions/<sha256>`。同一产物不重启。保留当前版和上一版，只清理已登记且校验通过的更早版本。需额外保护时预先在 `<组件>/keep-<sha256>` 放置标记。
+- 编译完成后，工具先移除源码副本、安装依赖和临时缓存，再切换版本。若命令被强制终止，下次对同一组件执行 `start`、`update` 或 `rollback` 时会核对归属并回收本次登记留下的临时目录。如果中断发生在切换中，优先恢复上一可用版。仅运行 `status` 或 `init` 不会回收文件。编译子进程仍持有锁时返回 `HOME_BUSY`。旧版无标记目录和其他项目的文件不会被批量删除，禁止用通配符清理。
+- `HOME_DRIFT`、`HOME_DATA_CHANGE`、`HOME_OWNERSHIP`、`HOME_INTEGRITY` 或 `HOME_SPACE` 时核对登记和实际现场。不要扩大权限、跳过校验或以重装解决。配置、身份、迁移或挂载调整另行评审。
+- `HOME_RESTORED` 表示原版已重新验收，本次命令会返回失败。检查 `cause`、`current` 和两项探测结果。首次失败没有旧版时工具撤销本次启动。遇到中断，`status` 仅报告 `HOME_PENDING`，确认现场后对该组件运行 `start` 仅执行恢复。恢复失败时保留记录和产物，停止切换。
+- 默认单元测试使用模拟 Docker。真实 Docker 验收使用单独的 `home_integration` 构建标签和 `-home.cli` 指定的测试二进制，最多同时创建两个本机测试容器。必须事先获准并核对脚本、端口、进程归属和回收结果。不得将其加入默认测试。
+
 ## 常用命令
 
 - `px-plugin init <plugin-id>`：初始化插件项目（支持交互向导）

@@ -9,7 +9,7 @@ import (
 
 func TestHomeCommand(t *testing.T) {
 	for _, args := range [][]string{
-		{"configure", "--check", "--file", "deploy/home.next.yaml"}, {"init"}, {"start", "backend"}, {"start", "--create", "web-admin"}, {"update", "web-admin", "--entry", "."},
+		{"sync", "backend"}, {"configure", "--check", "--file", "deploy/home.next.yaml"}, {"init"}, {"start", "backend"}, {"start", "--create", "web-admin"}, {"update", "web-admin", "--entry", "."},
 		{"status", "--entry", "./plugin", "backend"}, {"rollback", "web-admin"}, {"rollback"},
 	} {
 		r, err := parse(args)
@@ -18,7 +18,7 @@ func TestHomeCommand(t *testing.T) {
 		}
 	}
 	for _, args := range [][]string{
-		nil, {"configure", "--file", "file"}, {"configure", "--check", "--apply", "--file", "file"}, {"configure", "--apply"}, {"init", "backend"}, {"init", "--force"}, {"update"}, {"update", "--create", "backend"},
+		nil, {"sync"}, {"sync", "--create", "backend"}, {"configure", "--file", "file"}, {"configure", "--check", "--apply", "--file", "file"}, {"configure", "--apply"}, {"init", "backend"}, {"init", "--force"}, {"update"}, {"update", "--create", "backend"},
 		{"status", "--create"}, {"start", "--create", "--create"}, {"status", "--entry", "/a", "--entry", "/b"},
 		{"start", "backend", "web-admin"}, {"restart"}, {"status", "--entry"}, {"update", "admin"}, {"rollback", "--create"}, {"start", "--entry", "--create"},
 	} {

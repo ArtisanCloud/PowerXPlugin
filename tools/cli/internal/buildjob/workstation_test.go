@@ -38,7 +38,7 @@ func TestDistinctExecutionsSameSlot(t *testing.T) {
 		if err = j.Remove(); err != nil {
 			t.Fatal(err)
 		}
-		if err = tr.Finish("succeeded", false); err != nil {
+		if err = tr.Finish("succeeded", nil); err != nil {
 			t.Fatal(err)
 		}
 	}

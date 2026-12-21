@@ -16,14 +16,15 @@ import (
 // repeats and is the only variable part of the durable receipt filename.
 type Trace struct {
 	receipt
-	BuildID        string     `json:"build_id,omitempty"`
-	Status         string     `json:"status"`
-	Commit         string     `json:"commit,omitempty"`
-	Artifact       string     `json:"artifact_sha256,omitempty"`
-	Estimated      uint64     `json:"estimated_bytes,omitempty"`
-	Finished       *time.Time `json:"finished_at,omitempty"`
-	CleanupPending bool       `json:"cleanup_pending"`
-	dir            string
+	BuildID           string     `json:"build_id,omitempty"`
+	Status            string     `json:"status"`
+	Commit            string     `json:"commit,omitempty"`
+	Artifact          string     `json:"artifact_sha256,omitempty"`
+	Estimated         uint64     `json:"estimated_bytes,omitempty"`
+	Finished          *time.Time `json:"finished_at,omitempty"`
+	CompletionPending bool       `json:"xdocker_completion_pending,omitempty"`
+	CleanupPending    bool       `json:"cleanup_pending"`
+	dir               string
 }
 
 func (j Job) Trace(state, build string) (*Trace, error) {
@@ -76,7 +77,18 @@ func (t *Trace) Save() error {
 	return d.Sync()
 }
 
-func (t *Trace) Finish(status string, pending bool) error {
+// Capture IDs registered after the initial trace before scratch disappears.
+func (t *Trace) Refresh() error {
+	r, err := t.Job.read()
+	if err != nil || r.Execution != t.Execution || r.Identity != t.Identity {
+		return ErrUnsafe
+	}
+	t.receipt = r
+	return t.Save()
+}
+func (t *Trace) Finish(status string, cleanupErr error) error {
+	t.CompletionPending = errors.Is(cleanupErr, ErrCompletion)
+	pending := cleanupErr != nil && !t.CompletionPending
 	at := time.Now().UTC()
 	t.Status, t.CleanupPending, t.Finished = status, pending, &at
 	return t.Save()
@@ -87,6 +99,9 @@ func (t *Trace) Finish(status string, pending bool) error {
 func (j Job) Recover(state, build string, check func() error) error {
 	if _, err := os.Lstat(j.Path); errors.Is(err, os.ErrNotExist) {
 		return nil
+	}
+	if err := j.RetryRegistration(); err != nil {
+		return err
 	}
 	var t *Trace
 	err := j.RemoveAfter(func() error {
@@ -100,7 +115,7 @@ func (j Job) Recover(state, build string, check func() error) error {
 		return err
 	})
 	if t != nil {
-		return errors.Join(err, t.Finish("interrupted", err != nil))
+		return errors.Join(err, t.Finish("interrupted", err))
 	}
 	return err
 }

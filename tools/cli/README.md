@@ -106,6 +106,19 @@ Home 使用 `/data/runtime/home-build-<UID>/job.<任务标识>/` 下的 `src`、
 
 - 原生构建复用共享 Go 缓存和用户的 npm 下载缓存。
 
+### XDocker 资源登记与版本上报
+
+工作站负责调度和租约，项目工具负责自己的工作目录和版本。调度任务内的 Home 使用工作站注入的 `XDOCKER_RESOURCE_CLI`。工具创建目录时登记 `job`，确定源码摘要后更新同一个资源，使用主机共享 Go 缓存前登记 `cache`。任务目录实际移除后，只有原任务可用原资源号执行 `complete-job`。没有 XDocker 的独立环境沿用原有构建流程。已获调度的任务遇到登记失败会停止，不在队列外重跑。
+
+- `.home-task.json` 的 `registration_pending` 表示登记未确认。保留目录和回执，先检查原调度任务、项目标识和节点工具。原任务内可按原身份重试，任务退出后交节点和项目维护者复核，不能替换任务号认领目录。
+- `executions/<执行 UUID>.json` 保存 `xdocker_job_id`、`xdocker_resource_id` 和所用主机缓存的 `xdocker_cache_id`。`cleanup_pending` 表示本地清理未完成。`xdocker_completion_pending` 表示目录已移除，节点尚未确认，需按原资源号核对节点盘点结果，不能再次删除。
+
+仅已登记且由节点维护者按 `--observe framework` 授权的 Home 组件上报运行版本。项目为插件 ID，实例为 `home`，根为该组件实际的 `code/versions`。默认读取 `~/.config/xdocker/artifact-<插件 ID>-home-<组件>.json` 的文件属性，只把路径传给 `xdocker-resource artifact --client`。凭据目录权限 0700，文件 0600。轮换可分别用 `PX_PLUGIN_XDOCKER_BACKEND_CLIENT` 或 `PX_PLUGIN_XDOCKER_WEB_ADMIN_CLIENT` 指向同一私有目录中的新文件。未授权组件不上报运行版本。
+
+切换完成并释放项目锁、写完执行回执且调度返回后，工具调用 `sync`。它按运行版本 SHA 查询关联，核对当前、上一版和保护标记。只有原有回收流程实际删除了已核验的版本，且能唯一关联到原执行回执和派生制品，才会发送 `removed`。不会因版本目录缺失自行补报，也不启用新的清理策略。
+
+外层仍在调度任务内、租约尚未归还、关联缺失或上报失败时，待处理记录保存在登记目录下的 `<组件>/xdocker/`。待任务结束，在原插件根目录执行 `"$cli" home sync backend` 或 `"$cli" home sync web-admin`。该命令只复核和上报，不编译、不启动容器、不切换版本、不删除版本。连接中断时重用原请求号。未能关联的版本另存 `review-<版本 SHA>-<源码 SHA>.json`，即使后续版本替换了它也可复核。遇到 `HOME_REPORT_PENDING` 时核对授权、版本和回执，保留待复核记录，不要重复执行切换或手动修改工作站数据库。
+
 ### 产物、配置和恢复
 
 登记目录为 `${XDG_STATE_HOME:-$HOME/.local/state}/px-plugin/home/<插件 ID>/`，位于源码外，仅当前用户可访问。使用同一账号、状态根目录和已登记的真实源码路径。不要复制登记文件、改名认领其他容器或清空目录重试。

@@ -33,6 +33,9 @@ type Job struct {
 	Path    string `json:"path"`
 }
 type receipt struct {
+	Resource  string `json:"xdocker_resource_id,omitempty"`
+	Cache     string `json:"xdocker_cache_id,omitempty"`
+	Pending   string `json:"registration_pending,omitempty"`
 	Execution string `json:"execution_id"`
 	Job
 	UID       int       `json:"uid"`
@@ -108,7 +111,7 @@ func (j Job) Create(mib uint64) (err error) {
 		return err
 	}
 	defer func() {
-		if err != nil {
+		if err != nil && !errors.Is(err, ErrRegistration) {
 			for _, p := range []string{j.Src(), j.Tmp(), j.Output(), filepath.Join(j.Path, marker), j.Path} {
 				_ = os.Remove(p)
 			}
@@ -119,6 +122,9 @@ func (j Job) Create(mib uint64) (err error) {
 		return err
 	}
 	r := receipt{Execution: uuid.NewString(), Job: j, UID: os.Getuid(), Scheduled: os.Getenv("XDOCKER_JOB_ID"), Created: time.Now().UTC(), Identity: identity}
+	if r.Scheduled != "" {
+		r.Pending = "job"
+	}
 	if err = j.write(r); err != nil {
 		return err
 	}
@@ -127,7 +133,7 @@ func (j Job) Create(mib uint64) (err error) {
 			return err
 		}
 	}
-	return nil
+	return j.register(r, "job", j.Path)
 }
 func (j Job) write(r receipt) error {
 	data, err := json.Marshal(r)
@@ -176,12 +182,28 @@ func (j Job) RecordSource(hash string) error {
 	if err != nil {
 		return err
 	}
+	if r.Source != "" && r.Source != hash {
+		return ErrUnsafe
+	}
+	if r.Pending != "" {
+		return ErrRegistration
+	}
 	r.Source = hash
-	return j.write(r)
+	if r.Scheduled == "" {
+		if os.Getenv("XDOCKER_JOB_ID") != "" {
+			return ErrRegistration
+		}
+		return j.write(r)
+	}
+	return j.register(r, "job", j.Path)
 }
 func (j Job) lease() (*os.File, error) {
-	if _, err := j.read(); err != nil {
+	r, err := j.read()
+	if err != nil {
 		return nil, err
+	}
+	if r.Pending != "" {
+		return nil, ErrRegistration
 	}
 	f, err := os.Open(j.Path)
 	if err != nil {
@@ -234,10 +256,23 @@ func (j Job) RemoveAfter(check func() error) error {
 			return ErrUnsafe
 		}
 	}
-	if err = idle(j.Path); err != nil {
+	// A workstation inventory briefly opens the directory. Never skip the
+	// idle check or rerun the caller's cleanup callback. Keep the lease.
+	err = idle(j.Path)
+	if os.Getenv("XDOCKER_JOB_ID") != "" {
+		for _, delay := range []time.Duration{25 * time.Millisecond, 75 * time.Millisecond} {
+			if !errors.Is(err, ErrBusy) {
+				break
+			}
+			time.Sleep(delay)
+			err = idle(j.Path)
+		}
+	}
+	if err != nil {
 		return err
 	}
-	if _, err = j.read(); err != nil {
+	r, err := j.read()
+	if err != nil {
 		return err
 	}
 	current, err := os.Lstat(j.Path)
@@ -261,7 +296,10 @@ func (j Job) RemoveAfter(check func() error) error {
 	if err = os.Remove(filepath.Join(j.Path, marker)); err != nil {
 		return err
 	}
-	return os.Remove(j.Path)
+	if err = os.Remove(j.Path); err != nil {
+		return err
+	}
+	return r.complete()
 }
 
 // Home owns the shared cache. Never accept a caller's project-local cache
@@ -289,22 +327,36 @@ func GoCache() (string, error) {
 }
 
 func (j Job) Environment(env []string) ([]string, error) {
-	cache, err := GoCache()
-	if err != nil {
-		return nil, err
-	}
+	return j.environment(env, true)
+}
+
+// Docker commands use the container cache. Host-side Go helpers still
+// register the shared cache even when preparing a container build.
+func (j Job) DockerEnvironment(env []string) ([]string, error) { return j.environment(env, false) }
+func (j Job) environment(env []string, hostCache bool) ([]string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil {
 		return nil, err
 	}
 	values := map[string]string{
-		"GOCACHE": cache, "GO_BUILD_CACHE": cache,
-		"BACKEND_GOCACHE": cache, "CLI_BUILD_CACHE": cache,
 		"TMPDIR": j.Tmp(), "GOTOOLCHAIN": "local",
 		"NPM_CONFIG_CACHE":        filepath.Join(home, ".npm"),
 		"NPM_CONFIG_LOGS_DIR":     j.Tmp(),
 		"NPM_CONFIG_USERCONFIG":   filepath.Join(j.Tmp(), "npmrc"),
 		"NPM_CONFIG_GLOBALCONFIG": "/dev/null",
+	}
+	cacheKeys := map[string]bool{"GOCACHE": true, "GO_BUILD_CACHE": true, "BACKEND_GOCACHE": true, "CLI_BUILD_CACHE": true}
+	if hostCache {
+		cache, err := GoCache()
+		if err != nil {
+			return nil, err
+		}
+		if err = j.useCache(cache); err != nil {
+			return nil, err
+		}
+		for key := range cacheKeys {
+			values[key] = cache
+		}
 	}
 	if id := os.Getenv("XDOCKER_JOB_ID"); id != "" {
 		values["XDOCKER_JOB_ID"] = id
@@ -314,7 +366,7 @@ func (j Job) Environment(env []string) ([]string, error) {
 	out := make([]string, 0, len(env)+len(values))
 	for _, v := range env {
 		k, _, _ := strings.Cut(v, "=")
-		if _, ok := values[k]; !ok {
+		if _, ok := values[k]; !ok && !cacheKeys[k] {
 			out = append(out, v)
 		}
 	}

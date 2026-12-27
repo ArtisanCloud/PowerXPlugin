@@ -55,16 +55,27 @@ type IdentityLease struct {
 }
 
 func BoundIdentityExpiry(identity *contracts.DelegatedIdentity, ttl time.Duration, now time.Time) (time.Time, error) {
-	if identity == nil || ttl <= 0 {
+	if ttl <= 0 {
+		return time.Time{}, iamerrors.New(iamerrors.CodeContextInvalidArgument, iamerrors.CodeContextInvalidArgument)
+	}
+	deadline, err := sessionDeadline(identity, now)
+	if err != nil {
+		return time.Time{}, err
+	}
+	if limit := now.Add(ttl); limit.Before(deadline) {
+		return limit, nil
+	}
+	return deadline, nil
+}
+
+func sessionDeadline(identity *contracts.DelegatedIdentity, now time.Time) (time.Time, error) {
+	if identity == nil {
 		return time.Time{}, iamerrors.New(iamerrors.CodeContextInvalidArgument, iamerrors.CodeContextInvalidArgument)
 	}
 	if !now.Before(identity.UserSessionExpiresAt) {
 		return time.Time{}, iamerrors.New(iamerrors.CodeUserSessionExpired, iamerrors.CodeUserSessionExpired)
 	}
-	expiry := now.Add(ttl)
-	if expiry.After(identity.UserSessionExpiresAt) {
-		expiry = identity.UserSessionExpiresAt
-	}
+	expiry := identity.UserSessionExpiresAt
 	if identity.WSRevalidationExpiresAt == nil {
 		return time.Time{}, iamerrors.New("IAM_CONTEXT_WS_HANDLE_REQUIRED", "IAM_CONTEXT_WS_HANDLE_REQUIRED")
 	}
@@ -77,7 +88,22 @@ func BoundIdentityExpiry(identity *contracts.DelegatedIdentity, ttl time.Duratio
 	return expiry, nil
 }
 
+// Open applies an explicit shorter TTL in addition to the session limits.
 func (r *IdentityLifecycle) Open(opts IdentityLeaseOptions) (*IdentityLease, error) {
+	return r.open(opts, false)
+}
+
+// OpenSession binds a delegated WebSocket to the original verified login and
+// revalidation handle. Topic grants never move this deadline. The caller must
+// still revalidate inbound operations and authorize every topic and delivery.
+func (r *IdentityLifecycle) OpenSession(opts IdentityLeaseOptions) (*IdentityLease, error) {
+	if opts.TTL != 0 || opts.Identity == nil || opts.Identity.Transport != "ws_upgrade" {
+		return nil, iamerrors.New(iamerrors.CodeContextInvalidArgument, iamerrors.CodeContextInvalidArgument)
+	}
+	return r.open(opts, true)
+}
+
+func (r *IdentityLifecycle) open(opts IdentityLeaseOptions, sessionBound bool) (*IdentityLease, error) {
 	if r == nil || opts.Close == nil || opts.AuthorizeTopic == nil || opts.Revalidator == nil {
 		return nil, iamerrors.New(iamerrors.CodeAdapterNotBound, iamerrors.CodeAdapterNotBound)
 	}
@@ -85,7 +111,13 @@ func (r *IdentityLifecycle) Open(opts IdentityLeaseOptions) (*IdentityLease, err
 	if err := opts.Identity.Validate(opts.PluginID, now); err != nil {
 		return nil, err
 	}
-	expiry, err := BoundIdentityExpiry(opts.Identity, opts.TTL, now)
+	var expiry time.Time
+	var err error
+	if sessionBound {
+		expiry, err = sessionDeadline(opts.Identity, now)
+	} else {
+		expiry, err = BoundIdentityExpiry(opts.Identity, opts.TTL, now)
+	}
 	if err != nil {
 		return nil, err
 	}

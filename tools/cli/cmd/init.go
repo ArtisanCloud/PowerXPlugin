@@ -20,7 +20,7 @@ import (
 const (
 	defaultVersion          = "0.1.0"
 	defaultGoVersion        = "1.24"
-	defaultFrameworkVersion = "v0.0.29"
+	defaultFrameworkVersion = "v0.0.32-rc.1"
 	schemaDependency        = "github.com/santhosh-tekuri/jsonschema/v5 v5.3.0"
 	defaultAdminVersion     = "0.0.15-rc.2"
 	defaultClientVersion    = "0.0.16-rc.2"

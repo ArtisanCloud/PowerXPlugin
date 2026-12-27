@@ -258,6 +258,36 @@ describe("managed realtime", () => {
         .toThrow("REALTIME_PLUGIN_ENDPOINT_REQUIRED");
       expect(sockets).toHaveLength(0);
     });
+  it("host_grant_renewals_keep_one_connection_without_recovery_reads", async () => {
+    const pluginId = "fixture.lease";
+    await getPowerXHostSession(pluginId).apply({
+      source: "powerx", type: "auth-token", protocolVersion: 2, pluginId, instanceId: "frame",
+      sequence: 1, sessionId: "session", revision: 1, accessToken: "access",
+      tokenType: "Bearer", expiresAt: Date.now() + 240_000, expiresIn: 240, scope: "powerx", tenantUuid: "t",
+    }, {
+      readContext: async () => ({}), validateContext: () => ({ tenantUuid: "t", memberUuid: "m" }),
+      commitContext() {}, clearContext() {},
+    });
+    start({ pluginId, insidePowerX: true });
+    const onRecovered = vi.fn(), onRecoveryRequired = vi.fn(), onEvent = vi.fn();
+    client.subscribe({ topics: ["a"], onRecovered, onRecoveryRequired, onEvent });
+    await advance();
+    const ws = sockets[0];
+    ws.open();
+    ws.ack("a");
+    await advance(54_999);
+    expect(post).toHaveBeenCalledOnce();
+    await advance(1);
+    expect(post).toHaveBeenCalledTimes(2);
+    await advance(75_000);
+    expect(post).toHaveBeenCalledTimes(3);
+    expect(sockets).toHaveLength(1);
+    expect(ws.sent).toHaveLength(1);
+    ws.event("a");
+    expect(onEvent).toHaveBeenCalledOnce();
+    expect(onRecovered).not.toHaveBeenCalled();
+    expect(onRecoveryRequired).not.toHaveBeenCalled();
+  });
   it("host_refresh_pauses_until_verified_and_never_replays_across_members", async () => {
     const pluginId = "fixture.host";
     const host = getPowerXHostSession(pluginId);

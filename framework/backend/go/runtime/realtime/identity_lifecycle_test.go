@@ -176,3 +176,92 @@ func TestTopicAuthorizationCancellationCannotCommitSuccess(t *testing.T) {
 		t.Fatal("CANCELED_AUTHORIZATION_COMMITTED")
 	}
 }
+
+func TestSessionLeaseIndependentOfTopicGrant(t *testing.T) {
+	registry := NewIdentityLifecycle()
+	defer registry.Close()
+	v := leaseFixture()
+	deadline := time.Now().UTC().Add(time.Hour)
+	v.UserSessionExpiresAt, v.WSRevalidationExpiresAt = deadline, &deadline
+	r := &leaseRevalidator{value: v}
+	opts := IdentityLeaseOptions{Identity: v, PluginID: v.PluginID, Revalidator: r,
+		AuthorizeTopic: func(*contracts.DelegatedIdentity, string) bool { return true }, Close: func(string) {}}
+	lease, err := registry.OpenSession(opts)
+	if err != nil {
+		t.Fatal(err)
+	}
+	now := time.Now()
+	grant := *v
+	grant.Transport = "ws_grant"
+	for i := 0; i < 3; i++ {
+		at := now.Add(time.Duration(i) * 55 * time.Second)
+		until, err := BoundIdentityExpiry(&grant, time.Minute, at)
+		if err != nil || !until.Equal(at.Add(time.Minute)) || !lease.ExpiresAt.Equal(deadline) {
+			t.Fatalf("WS_GRANT_CONNECTION_BOUND: %v", err)
+		}
+	}
+	if err := lease.AuthorizeTopic(context.Background(), "_topic.allowed"); err != nil {
+		t.Fatal(err)
+	}
+	if !lease.ExpiresAt.Equal(deadline) || r.calls.Load() != 1 {
+		t.Fatal("WS_LEASE_MOVED")
+	}
+	opts.Identity = &grant
+	if _, err := registry.OpenSession(opts); err == nil {
+		t.Fatal("WS_GRANT_ACCEPTED_FOR_UPGRADE")
+	}
+	opts.Identity, opts.TTL = v, time.Minute
+	if _, err := registry.OpenSession(opts); err == nil {
+		t.Fatal("WS_AMBIGUOUS_TTL")
+	}
+	fixed, err := registry.Open(opts)
+	if err != nil || !fixed.ExpiresAt.Before(deadline) {
+		t.Fatal("WS_FIXED_TTL_IGNORED")
+	}
+}
+
+func TestSessionLeaseRejectsScopeOrDeadlineChange(t *testing.T) {
+	for _, field := range []string{"tenant", "member", "handle", "deadline", "revoked"} {
+		t.Run(field, func(t *testing.T) {
+			reg := NewIdentityLifecycle()
+			defer reg.Close()
+			v := leaseFixture()
+			member := "33333333-3333-4333-8333-333333333333"
+			v.MemberUUID, v.IsRoot = &member, false
+			const other = "44444444-4444-4444-8444-444444444444"
+			var closed atomic.Int32
+			r := &leaseRevalidator{value: v}
+			r.fn = func(_ context.Context, out *contracts.WSIdentity) error {
+				switch field {
+				case "tenant":
+					out.TenantUUID = other
+				case "member":
+					m := other
+					out.MemberUUID = &m
+				case "handle":
+					out.WSRevalidationHandle = "pxwsi_v1_bbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbbb"
+				case "deadline":
+					later := out.UserSessionExpiresAt.Add(time.Hour)
+					out.UserSessionExpiresAt, out.WSRevalidationExpiresAt, out.ProofExpiresAt = later, &later, later
+				case "revoked":
+					if reg.Revoke(IdentityRevocation{TenantUUID: other}) != 0 {
+						t.Fatal("WS_CROSS_REVOKE")
+					}
+					if reg.Revoke(IdentityRevocation{TenantUUID: v.TenantUUID, MemberUUID: member}) != 1 {
+						t.Fatal("WS_REVOKE_MISSING")
+					}
+				}
+				return nil
+			}
+			l, err := reg.OpenSession(IdentityLeaseOptions{Identity: v, PluginID: v.PluginID, Revalidator: r,
+				AuthorizeTopic: func(*contracts.DelegatedIdentity, string) bool { t.Fatal("WS_STALE_IDENTITY_USED"); return true },
+				Close:          func(string) { closed.Add(1) }})
+			if err != nil {
+				t.Fatal(err)
+			}
+			if err := l.AuthorizeTopic(context.Background(), "_topic.allowed"); err == nil || closed.Load() != 1 || l.CheckActive(context.Background()) == nil {
+				t.Fatal("WS_REVALIDATION_NOT_CLOSED")
+			}
+		})
+	}
+}

@@ -131,7 +131,9 @@ func Handler(deps *app.Deps, jwtCfg middleware.JWTAuthConfig, apiPrefixes ...str
 			if identity.MemberUUID != nil {
 				ws.memberUUID = *identity.MemberUUID
 			}
-			lease, err := deps.WSIdentityLifecycle.Open(frameworkrealtime.IdentityLeaseOptions{Revalidator: revalidator, Identity: identity, PluginID: app.PluginID, TTL: time.Minute, ObservedRevision: revision, Close: func(string) { stop() },
+			lease, err := deps.WSIdentityLifecycle.OpenSession(frameworkrealtime.IdentityLeaseOptions{
+				Revalidator: revalidator, Identity: identity, PluginID: app.PluginID,
+				ObservedRevision: revision, Close: func(string) { stop() },
 				AuthorizeTopic: func(v *fwiamcontracts.DelegatedIdentity, topic string) bool {
 					member := ""
 					if v.MemberUUID != nil {

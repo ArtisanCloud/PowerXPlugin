@@ -118,15 +118,15 @@ Skeleton 启动绑定强类型解析器并验证 delegated registry；缺解析�
 
 Go `realtime.IdentityLifecycle` / .NET `WSBus.IdentityLifecycle` 提供：
 
-- 显式 TTL，上限为 `user_session_expires_at` 与固定的 `ws_revalidation_expires_at`；原请求票据的 60 秒期限不作为 WS 连接续期依据。
+- 连接受原 `user_session_expires_at` 和固定的 `ws_revalidation_expires_at` 共同约束。Go `OpenSession` 仅接受握手身份，禁止附加 TTL。Go `Open` 和 .NET 的显式 TTL 可进一步缩短期限。
 - 每次业务入站、订阅和业务下行发送前调用 Core `revalidate_ws_identity`，随后用返回的当前权限检查 topic；不缓存成功结果供后续消息授权，未授权 topic 不进入成功 ACK。
 - 无消息流量时也按期限关闭连接。
 - `Revoke(IdentityRevocation)` 按插件、租户、用户、成员或权限版本选择连接，撤销后不再授权消息。
 - 在身份解析前读取 Revision，注册连接时核对，拒绝解析期间发生撤销的旧结果。
 
-Skeleton：standalone 使用 `/api/ws`；Core `/_p/<plugin_id>/api/v1/ws` 转发至插件 `/api/v1/ws`，不得回退到 Core 根路径 `/api/ws`。Delegated upgrade 验证 Core 业务 JWT，再解析 `transport=ws_upgrade` 票据，检查 descriptor 的协议、动作及租户/成员范围。descriptor 可配置 `permission` 进一步检查 Core 当前业务权限。当前 Skeleton 对 delegated 连接设置一分钟期限，并受原用户到期时间上限约束。
+Skeleton：standalone 使用 `/api/ws`；Core `/_p/<plugin_id>/api/v1/ws` 转发至插件 `/api/v1/ws`，不得回退到 Core 根路径 `/api/ws`。Delegated upgrade 验证 Core 业务 JWT，再解析 `transport=ws_upgrade` 票据，检查 descriptor 的协议、动作及租户/成员范围。descriptor 可配置 `permission` 进一步检查 Core 当前业务权限。Go Skeleton 对 delegated 连接使用 `OpenSession`。原请求票据仅用于握手，主题授权续期不更新连接身份。收到可信撤权事件时调用 `Revoke` 关闭匹配连接。没有事件通知时，空闲期间不轮询 Core，下一次业务操作或下行复核会拦截已撤权身份，原会话或句柄到期时即使空闲也关闭。
 
-`/admin/runtime/ws-bus/grant` 同样检查订阅 topic，并返回受用户会话约束的 expires_at。它是现有 topic grant 调试接口，未新增浏览器票据或新的 WS Token 协议。消费插件若签发自己的 WS 专用 credential，必须使用 BoundIdentityExpiry/BoundExpiry 限制期限，并绑定明确的授权 topic。
+`/admin/runtime/ws-bus/grant` 同样检查订阅 topic，并返回受用户会话约束的 expires_at。Client SDK 据此续订主题，不能用这个响应延长登录或替换原连接的复核句柄。消费插件若签发自己的 WS 专用 credential，必须使用 BoundIdentityExpiry/BoundExpiry 限制期限，并绑定明确的授权 topic。
 
 ### 已接入 Core 消息触发的实时复核
 

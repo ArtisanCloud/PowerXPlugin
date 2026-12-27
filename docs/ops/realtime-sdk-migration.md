@@ -1,8 +1,37 @@
 # 迁移到 Framework 统一实时订阅
 
-本轮候选组合为 Client 0.0.16-rc.2、Admin 0.0.15-rc.2。两包在 Home 成对使用，未发布到注册表。仅在联调工作区用对应 tarball 覆盖两个依赖，核对 SHA256SUMS 和实际解析版本，避免同时加载两份 Client。CLI 候选默认引用上述版本，发布前用 `--framework-client-ref file:/绝对路径/client.tgz` 和 `--framework-admin-ref file:/绝对路径/admin.tgz` 指向实际文件。正式发布前必须切换为已验证的精确正式版本并重建锁文件。Go 和 Core 无升级要求。
+本轮候选组合为 Client 0.0.16-rc.2、Admin 0.0.15-rc.2。两包在 Home 成对使用，未发布到注册表。仅在联调工作区用对应 tarball 覆盖两个依赖，核对 SHA256SUMS 和实际解析版本，避免同时加载两份 Client。CLI 候选默认引用上述版本，发布前用 `--framework-client-ref file:/绝对路径/client.tgz` 和 `--framework-admin-ref file:/绝对路径/admin.tgz` 指向实际文件。正式发布前必须切换为已验证的精确正式版本并重建锁文件。仅修正前端路由无需更新 Go。解决 delegated 连接每分钟断开的问题还需以下 Go 接入改动，Core 合同保持不变。
 
-## rc.1 升级到 rc.2
+## Go v0.0.32-rc.1 连接生命周期
+
+AI Craft 等使用 Go 的插件在 `backend/internal/transport/http/wsbus/handler.go` 的 delegated 握手处改两项。将 `deps.WSIdentityLifecycle.Open(...)` 改为 `deps.WSIdentityLifecycle.OpenSession(...)`，从该调用的 `IdentityLeaseOptions` 删除 `TTL: time.Minute`。只升级依赖会保留旧的一分钟断线行为。需要额外限制时长的调用方仍使用 `Open` 和正数 TTL。独立模式保持原登录期限。
+
+- 保留握手前取得的 `ObservedRevision`、原插件 ID、已验证的 `ws_upgrade` 身份、复核服务、主题策略、关闭回调和连接退出清理。浏览器不能提交用于续租的租户、成员或复核句柄。
+- `runtime_ops/ws_bus_grant.go` 继续通过 `BoundIdentityExpiry` 限制一分钟的主题授权。Client rc.2 提前约 5 秒续订主题。授权成功不重建连接、不触发恢复读取，也不能延长用户登录或句柄期限。
+- 保留每条业务入站的 `Revalidate`、订阅和下行的 `AuthorizeTopic`、发送锁后的 `CheckActive`。收到可信注销或撤权通知时调用 `Revoke`。没有此类通知时空闲连接不轮询，下一次业务复核阻断撤权后的消息。到达原会话或句柄期限立即关闭，重新连接必须重新握手。详见[身份合同](../contracts/plugin-request-identity-framework.md)。
+
+### Home 候选验证
+
+在隔离的插件构建目录使用交付目录中的文件代理。候选基于 v0.0.31，含 Skeleton 已依赖的按票据和句柄获取租户凭证的 IAM 客户端。保留现有的身份服务装配，检查实际解析版本及校验值。使用 XDocker 调度下列命令，`RC_DIR` 指向包含 `SHA256SUMS` 的候选目录，当前目录为插件 backend。
+
+```sh
+(
+  set -e
+  (cd "$RC_DIR" && sha256sum -c SHA256SUMS)
+  m=github.com/ArtisanCloud/PowerXPlugin/framework/backend/go
+  export GOWORK=off GONOSUMDB="$m" GOPROXY="file://$RC_DIR/go-proxy,$(go env GOPROXY)"
+  go mod edit -require="$m@v0.0.32-rc.1"
+  go mod download -json "$m"
+  go list -m -f '{{.Version}} {{.Replace}}' "$m"
+  go test -count=1 ./internal/transport/http/wsbus
+)
+```
+
+应解析到 `v0.0.32-rc.1` 且无 replace。核对交付清单的 Sum 和 GoModSum。联调后恢复原依赖锁，正式发布时切换为已验收正式版本。
+
+选择剩余有效期大于三分钟的宿主身份。订阅确认后连续观察 130 秒，第 55、110 秒附近授权成功，第 65、130 秒分别发送测试事件。确认原连接收到两次事件，无新增握手、恢复回调和关联的业务读取。另测撤权、跨租户或成员、空闲到期、真实断网恢复。到期或撤权不得送达新消息。真实断网仅在重新订阅确认后补读。回退时同步恢复 `Open`、原 TTL 和原 Go 锁文件，前端 rc.2 可保留。
+
+## 前端 rc.1 升级到 rc.2
 
 保留 rc.1 两包和原锁文件供回退。rc.2 修复了宿主握手误入 Core 用户总线的问题。回退到 rc.1 会重新引入该风险。
 

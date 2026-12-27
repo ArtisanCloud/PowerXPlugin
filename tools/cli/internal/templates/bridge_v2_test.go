@@ -49,7 +49,7 @@ func TestGeneratedNuxtUsesBridgeV2(t *testing.T) {
 		"backend/internal/transport/http/middleware/delegated_identity.go": "fwidentity.RefreshDelegatedIdentity",
 		"backend/internal/router/router.go":                                "RefreshFrameworkIAMContext",
 		"backend/cmd/plugin/main.go":                                       "SetIdentityResolver",
-		"backend/internal/transport/http/wsbus/handler.go":                 "WSIdentityLifecycle.Open",
+		"backend/internal/transport/http/wsbus/handler.go":                 "WSIdentityLifecycle.OpenSession(",
 	} {
 		content, readErr := os.ReadFile(filepath.Join(dir, filepath.FromSlash(filename)))
 		if readErr != nil {

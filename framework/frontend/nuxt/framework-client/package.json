@@ -1,6 +1,6 @@
 {
   "name": "@artisan-cloud/plugin-framework-client",
-  "version": "0.0.15",
+  "version": "0.0.16-rc.2",
   "type": "module",
   "exports": {
     ".": "./index.ts"
@@ -20,6 +20,9 @@
     "realtime.ts",
     "sse.ts",
     "ws.ts",
+    "ws-coordinator.ts",
+    "ws-grant.ts",
+    "ws-subscriptions.ts",
     "logger.ts",
     "navigation.ts",
     "ai-connection.ts",

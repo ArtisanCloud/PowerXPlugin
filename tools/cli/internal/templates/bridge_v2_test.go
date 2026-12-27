@@ -28,9 +28,11 @@ func TestGeneratedNuxtUsesBridgeV2(t *testing.T) {
 		t.Fatalf("framework_client_ref_mismatch: %q", got)
 	}
 	for filename, marker := range map[string]string{
-		"app/composables/useEmbeddedAuth.ts":      "ensureSnapshot",
-		"app/composables/useHostBridgeAdapter.ts": "createPowerXRouterNavigator",
-		"app/plugins/auth.client.ts":              "setupHostBridgeAdapter",
+		"app/composables/useRealtimeSubscription.ts": "client.subscribe(",
+		"app/composables/useNotificationProbe.ts":    "useRealtimeSubscription(",
+		"app/composables/useEmbeddedAuth.ts":         "ensureSnapshot",
+		"app/composables/useHostBridgeAdapter.ts":    "createPowerXRouterNavigator",
+		"app/plugins/auth.client.ts":                 "setupHostBridgeAdapter",
 	} {
 		content, err := os.ReadFile(filepath.Join(dir, "web-admin", filepath.FromSlash(filename)))
 		if err != nil {

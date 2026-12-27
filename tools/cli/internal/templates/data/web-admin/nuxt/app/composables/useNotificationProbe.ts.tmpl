@@ -1,8 +1,5 @@
-import { getAuthToken, getTenantUuid, resolveApiBase } from "~/composables/api/_base";
 import { useApiClient } from "~/composables/api/_client";
-import { resolveFrontendRuntimeMode } from "~/utils/runtime-mode";
-import { createPluginWsClient } from "@artisan-cloud/plugin-framework-client";
-import { createFrameworkLogger } from "@artisan-cloud/plugin-framework-client";
+import { useRealtimeSubscription } from "./useRealtimeSubscription";
 
 export type NotificationWsState =
   | "idle"
@@ -33,55 +30,10 @@ export interface NotificationWsDiag {
 }
 
 const MAX_EVENTS = 50;
-const RECONNECT_DELAY_MS = 1200;
-const logger = createFrameworkLogger("notification-probe");
-
-function buildWsURL(scope: string) {
-  if (typeof window === "undefined") return "";
-  const token = getAuthToken();
-  if (!token) return "";
-  const runtimeConfig = useRuntimeConfig();
-  const runtimeMode = resolveFrontendRuntimeMode();
-  const pluginId =
-    String(runtimeConfig.public?.powerxPluginId || "").trim() ||
-    "{{ .PluginID }}";
-  const wsBaseURL = String(
-    runtimeConfig.public?.wsOrigin ||
-      resolveApiBase() ||
-      (typeof window !== "undefined" ? window.location.origin : "")
-  ).trim();
-  const wsPath = String(
-    runtimeConfig.public?.wsUrl || runtimeConfig.public?.wsPath || "/api/ws"
-  ).trim();
-  const ws = createPluginWsClient({
-    pluginId,
-    apiBaseURL: resolveApiBase(),
-    wsBaseURL,
-    wsPath,
-    insidePowerX: runtimeMode.insidePowerX,
-    token,
-    tenantUuid: getTenantUuid(),
-  });
-  const url = ws.buildURL();
-  logger.debug("ws url built", {
-    mode: runtimeMode.mode,
-    scope,
-    insidePowerX: runtimeMode.insidePowerX,
-    wsBaseURL,
-    wsPath,
-    tenantUuid: getTenantUuid(),
-  });
-  return url;
-}
-
-function resolveDefaultTopic(fallback?: string) {
-  return String(fallback || "").trim();
-}
-
-function parseIncomingEvent(topic: string, payload: any): NotificationProbeEvent {
+function parseIncomingEvent(topic: string, payload: any, defaultTitle: string): NotificationProbeEvent {
   const now = new Date().toISOString();
   const eventType = String(payload?.type || payload?.event_type || "event");
-  const title = String(payload?.title || payload?.name || "WS Event");
+  const title = String(payload?.title || payload?.name || defaultTitle);
   const message = String(payload?.message || payload?.detail || "");
   return {
     id: `${Date.now()}-${Math.random().toString(36).slice(2, 8)}`,
@@ -98,10 +50,9 @@ function parseIncomingEvent(topic: string, payload: any): NotificationProbeEvent
 // topic belongs to the host WS endpoint and must never be subscribed through
 // the plugin-local /api/ws transport by default.
 export function useNotificationProbe(scope = "default", defaultTopic = "") {
-  let wsConn: WebSocket | null = null;
-  let reconnectTimer: ReturnType<typeof setTimeout> | null = null;
-  let closedByClient = false;
-  const subscribedTopics = new Set<string>();
+  const { t } = useI18n();
+  const subscribedTopics = ref<string[]>([]);
+  const active = ref(false);
 
   const statePrefix = `notifications.${scope}`;
   const wsState = useState<NotificationWsState>(`${statePrefix}.ws.state`, () => "idle");
@@ -132,20 +83,7 @@ export function useNotificationProbe(scope = "default", defaultTopic = "") {
     wsDiag.value.lastEventTraceID = "";
   };
 
-  const wsStateLabel = computed(() => {
-    switch (wsState.value) {
-      case "connected":
-        return "已连接";
-      case "connecting":
-        return "连接中";
-      case "reconnecting":
-        return "重连中";
-      case "error":
-        return "异常";
-      default:
-        return "未连接";
-    }
-  });
+  const wsStateLabel = computed(() => t("realtimeProbe." + wsState.value));
 
   const wsStateColor = computed(() => {
     switch (wsState.value) {
@@ -175,140 +113,18 @@ export function useNotificationProbe(scope = "default", defaultTopic = "") {
   };
 
   const subscribeTopic = (topic: string) => {
-    const clean = String(topic || "").trim();
-    if (!clean) return;
-    if (subscribedTopics.has(clean)) return;
-    subscribedTopics.add(clean);
-    if (wsConn && wsConn.readyState === WebSocket.OPEN) {
-      wsDiag.value.subSent = true;
-      wsConn.send(JSON.stringify({ type: "subscribe", topics: [clean] }));
-    }
+    const clean = topic.trim();
+    if (clean && !subscribedTopics.value.includes(clean)) subscribedTopics.value.push(clean);
   };
-
   const connect = () => {
-    if (typeof window === "undefined") return;
-    if (wsConn && (wsConn.readyState === WebSocket.OPEN || wsConn.readyState === WebSocket.CONNECTING)) {
-      return;
-    }
-
-    const wsURL = buildWsURL(scope);
-    if (!wsURL) {
-      wsState.value = "error";
-      wsError.value = "缺少登录 token，已跳过 WS 连接";
-      logger.warn("ws connect skipped: missing token");
-      return;
-    }
-
-    closedByClient = false;
-    wsState.value = wsState.value === "idle" ? "connecting" : "reconnecting";
+    if (active.value) return;
+    wsState.value = "connecting";
     wsError.value = "";
-    resetDiag();
-
-    const parsedWsURL = new URL(wsURL);
-    const socket = createPluginWsClient({
-      pluginId: String(useRuntimeConfig().public?.powerxPluginId || "{{ .PluginID }}"),
-      wsBaseURL: `${parsedWsURL.protocol}//${parsedWsURL.host}`,
-      wsPath: parsedWsURL.pathname,
-      insidePowerX: resolveFrontendRuntimeMode().insidePowerX,
-      token: getAuthToken(),
-      tenantUuid: getTenantUuid(),
-    }).connect();
-    wsConn = socket;
-    logger.info("ws connecting", { mode: resolveFrontendRuntimeMode().mode, tenantUuid: getTenantUuid(), });
-
-    socket.onopen = () => {
-      wsState.value = "connected";
-      wsError.value = "";
-      wsDiag.value.connectedOK = true;
-      const topic = resolveDefaultTopic(defaultTopic);
-      if (topic) {
-        subscribedTopics.add(topic);
-      }
-      if (subscribedTopics.size > 0) {
-        wsDiag.value.subSent = true;
-        logger.info("ws subscribe sent", { topic: Array.from(subscribedTopics).join(",") });
-        socket.send(
-          JSON.stringify({
-            type: "subscribe",
-            topics: Array.from(subscribedTopics),
-          })
-        );
-      }
-    };
-
-    socket.onmessage = (event) => {
-      let data: any = null;
-      try {
-        data = JSON.parse(event.data);
-      } catch {
-        return;
-      }
-      const msgType = String(data?.type || "").toLowerCase();
-      if (msgType === "welcome") {
-        wsDiag.value.welcomeOK = true;
-        logger.info("ws welcome received");
-        return;
-      }
-      if (msgType === "ack") {
-        wsDiag.value.ackOK = true;
-        wsDiag.value.lastAckReqID = String(
-          data?.req_id || data?.request_id || data?.payload?.req_id || ""
-        );
-        logger.info("ws ack received", { requestId: wsDiag.value.lastAckReqID });
-        return;
-      }
-      if (msgType === "event") {
-        const topic = String(data?.topic || "");
-        const parsed = parseIncomingEvent(topic, data?.payload || {});
-        pushEvent(parsed);
-        logger.info("ws event received", {
-          topic,
-          traceId: String(data?.payload?.trace_id || data?.payload?.traceID || ""),
-        });
-        return;
-      }
-      if (msgType === "error") {
-        wsError.value = String(data?.message || "ws error");
-        logger.warn("ws error message", { detail: wsError.value });
-      }
-    };
-
-    socket.onerror = () => {
-      wsState.value = "error";
-      wsError.value = "WebSocket 连接异常";
-      logger.error("ws connection error", { });
-    };
-
-    socket.onclose = () => {
-      wsConn = null;
-      if (closedByClient) {
-        wsState.value = "idle";
-        resetDiag();
-        logger.info("ws closed by client");
-        return;
-      }
-      wsState.value = "reconnecting";
-      resetDiag();
-      logger.warn("ws closed, scheduling reconnect", { });
-      if (reconnectTimer) {
-        clearTimeout(reconnectTimer);
-      }
-      reconnectTimer = setTimeout(() => {
-        connect();
-      }, RECONNECT_DELAY_MS);
-    };
+    subscribeTopic(defaultTopic);
+    active.value = true;
   };
-
   const disconnect = () => {
-    closedByClient = true;
-    if (reconnectTimer) {
-      clearTimeout(reconnectTimer);
-      reconnectTimer = null;
-    }
-    if (wsConn) {
-      wsConn.close();
-      wsConn = null;
-    }
+    active.value = false;
     wsState.value = "idle";
     resetDiag();
   };
@@ -327,6 +143,36 @@ export function useNotificationProbe(scope = "default", defaultTopic = "") {
     wsDiag.value.lastEventTraceID = "";
   };
 
+  useRealtimeSubscription(() => active.value ? subscribedTopics.value : [], {
+    onConnected() {
+      wsState.value = "connected";
+      wsDiag.value.connectedOK = true;
+    },
+    onWelcome() { wsDiag.value.welcomeOK = true; },
+    onSubscribeSent() { wsDiag.value.subSent = true; },
+    onSubscribed(_, id) {
+      wsDiag.value.ackOK = true;
+      wsDiag.value.lastAckReqID = id || "";
+    },
+    onEvent(frame) {
+      pushEvent(parseIncomingEvent(frame.topic!, frame.payload || {}, t("realtimeProbe.event")));
+    },
+    onDisconnected() {
+      wsState.value = "reconnecting";
+      resetDiag();
+    },
+    onIdentityChanged() {
+      disconnect();
+      subscribedTopics.value = [];
+      clearEvents();
+    },
+    onError() {
+      disconnect();
+      wsState.value = "error";
+      wsError.value = t("realtimeProbe.error");
+    },
+  });
+
   const sendTestNotification = async (
     message?: string,
     options?: { topic?: string; tenantUUID?: string }
@@ -335,7 +181,7 @@ export function useNotificationProbe(scope = "default", defaultTopic = "") {
     const topic = String(options?.topic || "").trim();
     const tenantUUID = String(options?.tenantUUID || "").trim();
     const body = {
-      message: String(message || "WebSocket probe from navbar"),
+      message: String(message || t("realtimeProbe.test")),
       ...(topic ? { topic } : {}),
       ...(tenantUUID ? { tenant_uuid: tenantUUID } : {}),
     };

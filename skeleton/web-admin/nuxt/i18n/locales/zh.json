@@ -1,4 +1,13 @@
 {
+  "realtimeProbe": {
+    "connected": "已连接",
+    "connecting": "连接中",
+    "reconnecting": "重连中",
+    "error": "连接异常",
+    "idle": "未连接",
+    "event": "实时事件",
+    "test": "测试通知"
+  },
   "knowledgeTaskProcess": {
     "title": "任务执行过程",
     "counts": {

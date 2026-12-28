@@ -31,7 +31,7 @@ func TestHomeCommand(t *testing.T) {
 		if e := Run(context.Background(), []string{"--help"}, &buf, locale); e != nil || !strings.Contains(buf.String(), "--create") {
 			t.Fatal(e)
 		}
-		if e := Run(context.Background(), nil, &buf, locale); e == nil || !strings.Contains(e.Error(), Text(locale, "HOME_USAGE")) {
+		if e := Run(context.Background(), nil, &buf, locale); e == nil || !strings.Contains(e.Error(), Text(locale, "RUNTIME_USAGE")) {
 			t.Fatal(e)
 		}
 	}

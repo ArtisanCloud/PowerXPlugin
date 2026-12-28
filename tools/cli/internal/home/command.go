@@ -9,6 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io"
+	"regexp"
 	"strings"
 )
 
@@ -18,7 +19,7 @@ var messages []byte
 var catalog = func() map[string]map[string]string {
 	var m map[string]map[string]string
 	if json.Unmarshal(messages, &m) != nil {
-		panic("HOME_INVALID_LOCALES")
+		panic("RUNTIME_INVALID_LOCALES")
 	}
 	return m
 }()
@@ -32,8 +33,8 @@ func Text(locale, key string) string {
 }
 
 type request struct {
-	action, component, entry, candidate, mode string
-	create                                    bool
+	action, component, entry, candidate, mode, target string
+	create                                            bool
 }
 
 const (
@@ -41,63 +42,78 @@ const (
 	admin   = "web-admin"
 )
 
+const legacyTarget = "home"
+
+var targetName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$`)
+
+func targetFile(name string) string { return "deploy/" + name + ".yaml" }
+
 func parse(args []string) (request, error) {
 	r := request{entry: "."}
 	if len(args) == 0 {
-		return r, errors.New("HOME_USAGE")
+		return r, errors.New("RUNTIME_USAGE")
+	}
+	if args[0] == "--target" && len(args) > 2 {
+		args = append(append([]string{}, args[2:]...), args[0], args[1])
 	}
 	r.action = args[0]
 	seen := false
 	for i := 1; i < len(args); i++ {
 		switch args[i] {
+		case "--target":
+			i++
+			if r.target != "" || i >= len(args) || !targetName.MatchString(args[i]) {
+				return r, errors.New("RUNTIME_USAGE")
+			}
+			r.target = args[i]
 		case "--check", "--apply":
 			if r.action != "configure" || r.mode != "" {
-				return r, errors.New("HOME_USAGE")
+				return r, errors.New("RUNTIME_USAGE")
 			}
 			r.mode = args[i]
 		case "--file":
 			i++
 			if r.action != "configure" || r.candidate != "" || i >= len(args) || strings.HasPrefix(args[i], "-") || args[i] == "" {
-				return r, errors.New("HOME_USAGE")
+				return r, errors.New("RUNTIME_USAGE")
 			}
 			r.candidate = args[i]
 		case "--create":
 			if r.action != "start" || r.create {
-				return r, errors.New("HOME_USAGE")
+				return r, errors.New("RUNTIME_USAGE")
 			}
 			r.create = true
 		case "--entry":
 			i++
 			if seen || i >= len(args) || args[i] == "" || strings.HasPrefix(args[i], "-") {
-				return r, errors.New("HOME_USAGE")
+				return r, errors.New("RUNTIME_USAGE")
 			}
 			seen = true
 			r.entry = args[i]
 		case backend, admin:
 			if r.component != "" {
-				return r, errors.New("HOME_USAGE")
+				return r, errors.New("RUNTIME_USAGE")
 			}
 			r.component = args[i]
 		default:
-			return r, errors.New("HOME_USAGE")
+			return r, errors.New("RUNTIME_USAGE")
 		}
 	}
 	switch r.action {
 	case "configure":
 		if r.mode == "" || r.candidate == "" || r.component != "" {
-			return r, errors.New("HOME_USAGE")
+			return r, errors.New("RUNTIME_USAGE")
 		}
 	case "init":
 		if r.component != "" {
-			return r, errors.New("HOME_USAGE")
+			return r, errors.New("RUNTIME_USAGE")
 		}
 	case "status", "start", "rollback":
 	case "update", "sync":
 		if r.component == "" {
-			return r, errors.New("HOME_USAGE")
+			return r, errors.New("RUNTIME_USAGE")
 		}
 	default:
-		return r, errors.New("HOME_USAGE")
+		return r, errors.New("RUNTIME_USAGE")
 	}
 	return r, nil
 }
@@ -105,6 +121,7 @@ func parse(args []string) (request, error) {
 // Only stable error codes and selected fields reach the terminal. In particular,
 // Docker inspect results, build environment variables and HTTP bodies stay private.
 type result struct {
+	Target        string             `json:"target,omitempty"`
 	CurrentConfig string             `json:"current_config_sha256,omitempty"`
 	NextConfig    string             `json:"next_config_sha256,omitempty"`
 	Plugin        string             `json:"plugin_id,omitempty"`
@@ -143,16 +160,35 @@ type release struct {
 }
 
 func Run(ctx context.Context, args []string, out io.Writer, locale string) error {
+	return runCommand(ctx, args, out, locale, false)
+}
+func RunLegacy(ctx context.Context, args []string, out io.Writer, locale string) error {
+	return runCommand(ctx, args, out, locale, true)
+}
+func runCommand(ctx context.Context, args []string, out io.Writer, locale string, legacy bool) error {
 	if len(args) == 1 && (args[0] == "--help" || args[0] == "help" || args[0] == "-h") {
+		if legacy {
+			if _, err := fmt.Fprintln(out, Text(locale, "alias")); err != nil {
+				return err
+			}
+		}
 		_, err := fmt.Fprintln(out, Text(locale, "help"))
 		return err
 	}
 	req, err := parse(args)
+	if legacy {
+		if req.target != "" && req.target != legacyTarget {
+			err = errors.New("RUNTIME_USAGE")
+		}
+		req.target = legacyTarget
+	} else if req.target == "" {
+		req.target = "default"
+	}
 	var res result
 	if err == nil {
 		res, err = execute(ctx, req)
 		if res.Message != "" {
-			res.Message = Text(locale, res.Message)
+			res.Message = strings.ReplaceAll(Text(locale, res.Message), "<target>", req.target)
 		}
 		if err == nil && res.Action != "" || len(res.Components) > 0 {
 			if writeErr := json.NewEncoder(out).Encode(res); err == nil {
@@ -163,9 +199,13 @@ func Run(ctx context.Context, args []string, out io.Writer, locale string) error
 	if err != nil {
 		code := err.Error()
 		if Text(locale, code) == "" {
-			code = "HOME_IO"
+			code = "RUNTIME_IO"
 		}
-		return fmt.Errorf("%s [%s]", Text(locale, code), code)
+		msg := Text(locale, code)
+		if targetName.MatchString(req.target) {
+			msg = strings.ReplaceAll(msg, "<target>", req.target)
+		}
+		return fmt.Errorf("%s [%s]", msg, code)
 	}
 	return nil
 }

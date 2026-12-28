@@ -39,6 +39,9 @@ func executePublisher(ctx context.Context, args []string, out io.Writer, locale 
 		_, err := io.WriteString(out, publisher.Text(locale, "usage"))
 		return err
 	}
+	if len(args) == 3 && args[0] == "worker" {
+		return publisher.RunWorker(ctx, args[1], args[2])
+	}
 	if args[0] == "market" || args[0] == "upload" || args[0] == "review" {
 		return executePublisherMarket(ctx, args, out, locale)
 	}

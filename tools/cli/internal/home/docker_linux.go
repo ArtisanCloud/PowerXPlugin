@@ -17,7 +17,6 @@ import (
 )
 
 const (
-	labelPrefix  = "io.powerx.home."
 	privateMount = "/run/px-config"
 )
 
@@ -25,7 +24,7 @@ const (
 // Always address the local socket and never forward the caller's context.
 func docker(ctx context.Context, args ...string) (string, error) {
 	if os.Geteuid() == 0 {
-		return "", errors.New("HOME_HOST")
+		return "", errors.New("RUNTIME_HOST")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Second)
 	defer cancel()
@@ -33,7 +32,7 @@ func docker(ctx context.Context, args ...string) (string, error) {
 	cmd.Env = []string{"PATH=" + os.Getenv("PATH"), "HOME=" + os.Getenv("HOME")}
 	data, e := cmd.Output()
 	if e != nil {
-		return "", errors.New("HOME_DOCKER")
+		return "", errors.New("RUNTIME_DOCKER")
 	}
 	return strings.TrimSpace(string(data)), nil
 }
@@ -44,7 +43,7 @@ func (p *project) daemon(ctx context.Context) error {
 		return e
 	}
 	if name != p.Host {
-		return errors.New("HOME_HOST")
+		return errors.New("RUNTIME_HOST")
 	}
 	return nil
 }
@@ -52,12 +51,18 @@ func (p *project) daemon(ctx context.Context) error {
 func (p *project) pinnedImage(ctx context.Context, image string) (string, error) {
 	id, e := p.docker(ctx, "image", "inspect", "--format", `{{if not (index .Config "Volumes")}}{{.Id}}{{end}}`, image)
 	if e != nil || !strings.HasPrefix(id, "sha256:") || !hashID.MatchString(id[7:]) {
-		return "", errors.New("HOME_IMAGE")
+		return "", errors.New("RUNTIME_IMAGE")
 	}
 	return id, nil
 }
 
-func (p *project) name(name string) string    { return "px-home-" + p.id + "-" + name }
+func (p *project) labelPrefix() string {
+	if p.target == legacyTarget {
+		return "io.powerx.home."
+	}
+	return "io.powerx.runtime."
+}
+func (p *project) name(name string) string    { return "px-" + p.target + "-" + p.id + "-" + name }
 func userID() string                          { return fmt.Sprintf("%d:%d", os.Geteuid(), os.Getegid()) }
 func (p *project) private(name string) string { return filepath.Join(p.state, "private", name) }
 func (p *project) runtimeArgs(name string) []string {
@@ -75,11 +80,11 @@ func (p *project) privateInputs(name string) (string, error) {
 		path := p.private(name) + ".env"
 		info, e := os.Stat(path)
 		if e != nil || !localFile(path) || info.Mode().Perm()&0077 != 0 || info.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
-			return "", errors.New("HOME_PRIVATE")
+			return "", errors.New("RUNTIME_PRIVATE")
 		}
 		data, e := os.ReadFile(path)
 		if e != nil {
-			return "", errors.New("HOME_PRIVATE")
+			return "", errors.New("RUNTIME_PRIVATE")
 		}
 		env := map[string]string{}
 		for _, line := range strings.Split(string(data), "\n") {
@@ -89,31 +94,31 @@ func (p *project) privateInputs(name string) (string, error) {
 			}
 			key, value, ok := strings.Cut(line, "=")
 			if _, exists := env[key]; !ok || exists || key == "" || strings.TrimSpace(key) != key {
-				return "", errors.New("HOME_PRIVATE")
+				return "", errors.New("RUNTIME_PRIVATE")
 			}
 			switch strings.ToUpper(key) {
 			case "POWERX_PLUGIN_REGISTRATION_MODE", "POWERX_PROXY", "PORT", "NITRO_PORT", "NITRO_HOST", "POWERX_BIND_ADDR":
-				return "", errors.New("HOME_PRIVATE")
+				return "", errors.New("RUNTIME_PRIVATE")
 			case "DEPLOYMENT_ENV", "APP_ENV", "POWERX_ENV":
 				if v := strings.ToLower(strings.Trim(value, " \t\"'")); v == "prod" || v == "production" {
-					return "", errors.New("HOME_PRIVATE")
+					return "", errors.New("RUNTIME_PRIVATE")
 				}
 			}
 			env[key] = value
 		}
 		if fwmanifest.ValidatePluginEnvironment(p.id, func(k string) string { return env[k] }) != nil {
-			return "", errors.New("HOME_PRIVATE")
+			return "", errors.New("RUNTIME_PRIVATE")
 		}
 		combined += digest(data)
 	}
 	if c.ConfigDir {
 		path := p.private(name)
 		if privateDir(path, false) != nil {
-			return "", errors.New("HOME_PRIVATE")
+			return "", errors.New("RUNTIME_PRIVATE")
 		}
 		hash, _, e := treeDigest(path)
 		if e != nil {
-			return "", errors.New("HOME_PRIVATE")
+			return "", errors.New("RUNTIME_PRIVATE")
 		}
 		combined += hash
 	}
@@ -123,8 +128,8 @@ func (p *project) privateInputs(name string) (string, error) {
 func (p *project) create(ctx context.Context, name string, st *registration) (string, error) {
 	c := p.Components[name]
 	args := []string{"container", "create", "--pull=never", "--name", p.name(name),
-		"--label", labelPrefix + "plugin=" + p.id, "--label", labelPrefix + "component=" + name,
-		"--label", labelPrefix + "token=" + st.Token, "--user", userID(),
+		"--label", p.labelPrefix() + "plugin=" + p.id, "--label", p.labelPrefix() + "component=" + name,
+		"--label", p.labelPrefix() + "token=" + st.Token, "--user", userID(),
 		"--cap-drop", "ALL", "--security-opt", "no-new-privileges", "--read-only",
 		"--tmpfs", "/tmp:rw,nosuid,nodev,size=128m", "--restart=no", "--no-healthcheck",
 		"--log-driver", "local", "--log-opt", "max-size=10m", "--log-opt", "max-file=2",
@@ -148,7 +153,7 @@ func (p *project) create(ctx context.Context, name string, st *registration) (st
 	args = append(args, "--entrypoint", entry[0], st.Components[name].Image)
 	id, e := p.docker(ctx, append(args, entry[1:]...)...)
 	if e != nil || !hashID.MatchString(id) {
-		return "", errors.New("HOME_CREATE")
+		return "", errors.New("RUNTIME_CREATE")
 	}
 	return id, nil
 }
@@ -180,7 +185,7 @@ func (p *project) owned(info *containerInfo, name string, st *registration) bool
 	s, c := st.Components[name], p.Components[name]
 	labels := info.Config.Labels
 	if !hashID.MatchString(info.ID) || s.Container != "" && s.Container != info.ID || info.Name != "/"+p.name(name) || info.Image != s.Image ||
-		labels[labelPrefix+"plugin"] != p.id || labels[labelPrefix+"component"] != name || labels[labelPrefix+"token"] != st.Token ||
+		labels[p.labelPrefix()+"plugin"] != p.id || labels[p.labelPrefix()+"component"] != name || labels[p.labelPrefix()+"token"] != st.Token ||
 		info.Config.User != userID() || info.Config.WorkingDir != mountPoint+"/current" || !info.HostConfig.ReadonlyRootfs {
 		return false
 	}
@@ -213,7 +218,7 @@ func (p *project) inspect(ctx context.Context, name string, st *registration) (*
 	raw, e := p.docker(ctx, "container", "inspect", "--format", "{{json .}}", id)
 	var info containerInfo
 	if e != nil || json.Unmarshal([]byte(raw), &info) != nil || !p.owned(&info, name, st) {
-		return nil, errors.New("HOME_OWNERSHIP")
+		return nil, errors.New("RUNTIME_OWNERSHIP")
 	}
 	return &info, nil
 }

@@ -11,6 +11,10 @@ import (
 	"testing"
 )
 
+var profileFile = targetFile(legacyTarget)
+
+func resolve(entry string) (*project, error) { return resolveTarget(entry, legacyTarget) }
+
 const testManifest = `id: com.example.fixture
 version: 1.0.0
 runtime:
@@ -53,7 +57,7 @@ func fixture(t *testing.T) (*project, string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	profile := strings.NewReplacer("home-pc-ubuntu", host, "review-required", "code-only", `readback: ""`, "readback: /version").Replace(starter)
+	profile := strings.NewReplacer(`host: ""`, "host: "+host, "review-required", "code-only", `readback: ""`, "readback: /version").Replace(starter)
 	return p, profile
 }
 
@@ -79,7 +83,7 @@ func wantCode(t *testing.T, err error, code string) {
 
 func TestHomeInitDraftAndGuards(t *testing.T) {
 	p, valid := fixture(t)
-	req := request{entry: p.root, action: "init"}
+	req := request{target: legacyTarget, entry: p.root, action: "init"}
 	r, err := execute(context.Background(), req)
 	if err != nil || r.Message != "review" {
 		t.Fatal(r, err)
@@ -92,19 +96,19 @@ func TestHomeInitDraftAndGuards(t *testing.T) {
 		t.Fatal(e)
 	}
 	_, err = execute(context.Background(), req)
-	wantCode(t, err, "HOME_DATA_CHANGE")
+	wantCode(t, err, "RUNTIME_MIGRATION_REVIEW_REQUIRED")
 	for _, bad := range [][3]string{
-		{"code-only", "unknown", "HOME_DATA_CHANGE"},
-		{"host: ", "host: other-", "HOME_HOST"},
-		{"18092", "18091", "HOME_PROFILE"},
-		{"18091", "80", "HOME_PROFILE"},
-		{"readback: /version", "readback: /healthz/", "HOME_PROFILE"},
-		{"readback: /version", "readback: //external/", "HOME_PROFILE"},
-		{"/version", "/a/../b", "HOME_PROFILE"},
-		{"/version", "/api?q=test", "HOME_PROFILE"},
-		{"components:", "bad: true\ncomponents:", "HOME_PROFILE"},
-		{"components:", "---\ncomponents:", "HOME_PROFILE"},
-		{"  backend:", "  backend:\n    resources: [../private]", "HOME_PROFILE"},
+		{"code-only", "unknown", "RUNTIME_MIGRATION_REVIEW_REQUIRED"},
+		{"host: ", "host: other-", "RUNTIME_HOST"},
+		{"18092", "18091", "RUNTIME_CONFIG_INVALID"},
+		{"18091", "80", "RUNTIME_CONFIG_INVALID"},
+		{"readback: /version", "readback: /healthz/", "RUNTIME_CONFIG_INVALID"},
+		{"readback: /version", "readback: //external/", "RUNTIME_CONFIG_INVALID"},
+		{"/version", "/a/../b", "RUNTIME_CONFIG_INVALID"},
+		{"/version", "/api?q=test", "RUNTIME_CONFIG_INVALID"},
+		{"components:", "bad: true\ncomponents:", "RUNTIME_CONFIG_INVALID"},
+		{"components:", "---\ncomponents:", "RUNTIME_CONFIG_INVALID"},
+		{"  backend:", "  backend:\n    resources: [../private]", "RUNTIME_CONFIG_INVALID"},
 	} {
 		writeFixture(t, filepath.Join(p.root, profileFile), strings.Replace(valid, bad[0], bad[1], 1))
 		cp := *p
@@ -114,12 +118,12 @@ func TestHomeInitDraftAndGuards(t *testing.T) {
 	for _, bad := range []string{"../bin/plugin", "backend/bin/../config", "backend/bin/script.key", "/abs/bin"} {
 		writeFixture(t, filepath.Join(p.root, "plugin.yaml"), strings.Replace(testManifest, "backend/bin/plugin", bad, 1))
 		cp := *p
-		wantCode(t, cp.load(), "HOME_MANIFEST")
+		wantCode(t, cp.load(), "RUNTIME_MANIFEST")
 	}
 	writeFixture(t, filepath.Join(p.root, "plugin.yaml"), testManifest)
 	t.Setenv("POWERX_PLUGIN_ID", "com.example.another")
 	_, err = resolve(p.root)
-	wantCode(t, err, "HOME_MANIFEST")
+	wantCode(t, err, "RUNTIME_MANIFEST")
 }
 
 func TestHomeStateAndCleanup(t *testing.T) {
@@ -130,7 +134,7 @@ func TestHomeStateAndCleanup(t *testing.T) {
 	}
 	defer l.Close()
 	_, e = p.lock(false, true)
-	wantCode(t, e, "HOME_BUSY")
+	wantCode(t, e, "RUNTIME_BUSY")
 	prepare := func(data string) *release {
 		dir := t.TempDir()
 		if e := os.Chmod(dir, 0700); e != nil {
@@ -154,10 +158,10 @@ func TestHomeStateAndCleanup(t *testing.T) {
 	if err := p.verify(backend, current, true); err != nil {
 		t.Fatal(err)
 	}
-	wantCode(t, p.verify(backend, prev, true), "HOME_DRIFT")
+	wantCode(t, p.verify(backend, prev, true), "RUNTIME_CONFIG_DRIFT")
 	s := &slot{Current: current, Previous: prev, Retired: current}
 	st := &registration{Components: map[string]*slot{backend: s}}
-	wantCode(t, p.cleanup(backend, st), "HOME_STATE")
+	wantCode(t, p.cleanup(backend, st), "RUNTIME_STATE")
 	s.Retired = retired
 	marker := filepath.Join(p.state, backend, "keep-"+retired.SHA)
 	writeFixture(t, marker, "")
@@ -178,7 +182,7 @@ func TestHomeStateAndCleanup(t *testing.T) {
 		t.Fatal(e)
 	}
 	writeFixture(t, filepath.Join(p.versionPath(backend, current), "bin"), "changed")
-	wantCode(t, p.verify(backend, current, true), "HOME_INTEGRITY")
+	wantCode(t, p.verify(backend, current, true), "RUNTIME_INTEGRITY")
 	if err := p.verify(backend, prev, false); err != nil {
 		t.Fatal(err)
 	}
@@ -206,7 +210,7 @@ func TestHomeFilesAndBuildBoundaries(t *testing.T) {
 	if err = os.Symlink(t.TempDir(), filepath.Join(p.root, backend, "escape")); err != nil {
 		t.Fatal(err)
 	}
-	wantCode(t, p.snapshot(backend, t.TempDir()), "HOME_UNSAFE_FILE")
+	wantCode(t, p.snapshot(backend, t.TempDir()), "RUNTIME_UNSAFE_FILE")
 	if err = os.Remove(filepath.Join(p.root, backend, "escape")); err != nil {
 		t.Fatal(err)
 	}
@@ -215,14 +219,14 @@ func TestHomeFilesAndBuildBoundaries(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFixture(t, filepath.Join(p.root, backend, "migrations/0001.sql"), "-- migration")
-	wantCode(t, p.validateSource(&registration{Guards: guards}), "HOME_DATA_CHANGE")
+	wantCode(t, p.validateSource(&registration{Guards: guards}), "RUNTIME_MIGRATION_REVIEW_REQUIRED")
 	p.Reserve = 1 << 30
 	unexpected := func(*release, string) error { t.Fatal("activate"); return nil }
-	wantCode(t, p.build(context.Background(), backend, digest(nil), unexpected), "HOME_SPACE")
+	wantCode(t, p.build(context.Background(), backend, digest(nil), unexpected), "RUNTIME_SPACE")
 	p.Reserve = 128
-	wantCode(t, p.build(context.Background(), backend, digest(nil), unexpected), "HOME_BUILD_CONFIG")
+	wantCode(t, p.build(context.Background(), backend, digest(nil), unexpected), "RUNTIME_BUILD_CONFIG")
 	p.Components[backend].Build = []string{"true"}
-	wantCode(t, p.build(context.Background(), backend, digest(nil), unexpected), "HOME_ARTIFACT")
+	wantCode(t, p.build(context.Background(), backend, digest(nil), unexpected), "RUNTIME_ARTIFACT")
 	if matches, err := filepath.Glob(filepath.Join(p.state, ".stage-*")); err != nil || len(matches) != 0 {
 		t.Fatal(matches, err)
 	}
@@ -235,7 +239,7 @@ func TestHomeContainerIdentityAndPrivateSettings(t *testing.T) {
 	for _, line := range []string{"POWERX_PLUGIN_REGISTRATION_MODE=installed", "APP_ENV=prod", "POWERX_PROXY=1", "PORT=10000", "POWERX_PLUGIN_ID=com.other", "API_KEY", "A=1\nA=2"} {
 		writeFixture(t, p.private(backend)+".env", line)
 		_, err := p.privateInputs(backend)
-		wantCode(t, err, "HOME_PRIVATE")
+		wantCode(t, err, "RUNTIME_PRIVATE")
 	}
 	writeFixture(t, p.private(backend)+".env", "POWERX_PROVIDER_MODE=delegated\n")
 	if _, e := p.privateInputs(backend); e != nil {
@@ -260,14 +264,14 @@ func TestHomeContainerIdentityAndPrivateSettings(t *testing.T) {
 func TestHomeInitUsesDeclaredProcesses(t *testing.T) {
 	p, _ := fixture(t)
 	ctx := context.Background()
-	_, e := execute(ctx, request{entry: p.root, action: "status"})
-	wantCode(t, e, "HOME_NOT_REGISTERED")
+	_, e := execute(ctx, request{target: legacyTarget, entry: p.root, action: "status"})
+	wantCode(t, e, "RUNTIME_NOT_REGISTERED")
 	_, e = os.Stat(p.state)
 	if !errors.Is(e, os.ErrNotExist) {
 		t.Fatal(e)
 	}
 	writeFixture(t, filepath.Join(p.root, "plugin.yaml"), strings.Split(testManifest, "frontend:")[0])
-	if _, e = execute(ctx, request{entry: p.root, action: "init"}); e != nil {
+	if _, e = execute(ctx, request{target: legacyTarget, entry: p.root, action: "init"}); e != nil {
 		t.Fatal(e)
 	}
 	draft, e := os.ReadFile(filepath.Join(p.root, profileFile))

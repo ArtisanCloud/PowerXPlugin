@@ -199,6 +199,8 @@
     "PUBLISHER_METHOD_NOT_ALLOWED": "此操作不接受请求中的 HTTP 方法。",
     "PUBLISHER_BUILD_PLATFORM_REQUIRED": "直接构建需要 Apple 芯片 Mac 或 Linux / amd64，以及可用的 Go 和 Node.js 工具。",
     "PUBLISHER_BUILD_BUSY": "此工作区已有构建任务，请等待完成或通过所属执行器取消。",
+    "PUBLISHER_BUILD_SCHEDULE_FAILED": "XDocker 调度未完成，请检查工作站和当前任务。",
+    "PUBLISHER_BUILD_SPACE": "可用空间不足以覆盖本次构建和磁盘保留空间。",
     "PUBLISHER_BUILD_FAILED": "隔离构建失败，请查看任务阶段及脱敏诊断。",
     "PUBLISHER_BUILD_SOURCE_CHANGED": "构建期间输入发生变化，请基于目标源码重新构建。",
     "PUBLISHER_BUILD_SOURCE_UNSAFE": "构建输入、路径、依赖或源码副本不符合隔离构建契约。",

@@ -14,9 +14,9 @@ func (p *project) activate(ctx context.Context, name string, st *registration, c
 	if e := p.validateInputs(name, st); e != nil {
 		return e
 	}
-	fresh, err := resolve(p.root)
+	fresh, err := resolveTarget(p.root, p.target)
 	if err != nil || fresh.id != p.id || fresh.load() != nil || fresh.configSHA != st.Config {
-		return errors.New("HOME_DRIFT")
+		return errors.New("RUNTIME_CONFIG_DRIFT")
 	}
 	if staged != "" {
 		if e := p.validateSource(st); e != nil {
@@ -43,10 +43,10 @@ func (p *project) activate(ctx context.Context, name string, st *registration, c
 			return e
 		}
 		if staged != "" && (!info.State.Running || info.State.StartedAt != r.StartedAt) {
-			return errors.New("HOME_DRIFT")
+			return errors.New("RUNTIME_CONFIG_DRIFT")
 		}
 	} else if empty, e := p.vacant(ctx, name); e != nil || !empty {
-		return errors.New("HOME_OWNERSHIP")
+		return errors.New("RUNTIME_OWNERSHIP")
 	}
 	if e := ctx.Err(); e != nil {
 		return e
@@ -86,7 +86,7 @@ func (p *project) activate(ctx context.Context, name string, st *registration, c
 	if err != nil {
 		r.Cause = err.Error()
 		if Text("en", r.Cause) == "" {
-			r.Cause = "HOME_IO"
+			r.Cause = "RUNTIME_IO"
 		}
 		return p.recover(name, st, r)
 	}
@@ -103,7 +103,7 @@ func (p *project) activate(ctx context.Context, name string, st *registration, c
 		r.Status = "updated"
 	}
 	if err = p.save(st); err != nil {
-		return errors.New("HOME_PENDING")
+		return errors.New("RUNTIME_PENDING")
 	}
 	return p.cleanup(name, st)
 }
@@ -121,7 +121,7 @@ func (p *project) recover(name string, st *registration, r *report) error {
 		old = "versions/" + s.Current.SHA
 	}
 	if e != nil && (!errors.Is(e, os.ErrNotExist) || old != "") || target != old && target != "versions/"+s.Pending.SHA {
-		return errors.New("HOME_DRIFT")
+		return errors.New("RUNTIME_CONFIG_DRIFT")
 	}
 	if s.Current == nil {
 		// The very first start has no old version. Remove only a container
@@ -136,7 +136,7 @@ func (p *project) recover(name string, st *registration, r *report) error {
 				return e
 			}
 			if _, e = p.docker(ctx, "container", "rm", "--force", info.ID); e != nil {
-				return errors.New("HOME_RECOVERY")
+				return errors.New("RUNTIME_RECOVERY")
 			}
 		}
 		if e = p.link(name, nil); e != nil {
@@ -157,7 +157,7 @@ func (p *project) recover(name string, st *registration, r *report) error {
 			return err
 		}
 		if err := p.launch(ctx, name, st, r); err != nil {
-			return errors.New("HOME_RECOVERY")
+			return errors.New("RUNTIME_RECOVERY")
 		}
 		if err := p.verify(name, s.Current, true); err != nil {
 			return err
@@ -169,13 +169,13 @@ func (p *project) recover(name string, st *registration, r *report) error {
 	}
 	s.Pending = nil
 	if e = p.save(st); e != nil {
-		return errors.New("HOME_PENDING")
+		return errors.New("RUNTIME_PENDING")
 	}
 	if e = p.cleanup(name, st); e != nil {
 		return e
 	}
 	if s.Current == nil {
-		return errors.New("HOME_START_FAILED")
+		return errors.New("RUNTIME_START_FAILED")
 	}
-	return errors.New("HOME_RESTORED")
+	return errors.New("RUNTIME_RESTORED")
 }

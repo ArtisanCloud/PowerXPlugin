@@ -22,7 +22,7 @@ func buildOwner(dir string) (string, error) {
 	}
 	info, err := os.Lstat(dir)
 	if err != nil || !info.IsDir() {
-		return "", errors.New("HOME_STATE")
+		return "", errors.New("RUNTIME_STATE")
 	}
 	st := info.Sys().(*syscall.Stat_t)
 	return digest([]byte(fmt.Sprintf("%s\x00%d:%d", dir, st.Dev, st.Ino))), nil
@@ -55,7 +55,7 @@ func lockBuildDir(dir string) (*os.File, error) {
 	}
 	if syscall.Flock(int(f.Fd()), syscall.LOCK_EX|syscall.LOCK_NB) != nil {
 		f.Close()
-		return nil, errors.New("HOME_BUSY")
+		return nil, errors.New("RUNTIME_BUSY")
 	}
 	return f, nil
 }
@@ -75,11 +75,11 @@ func removeBuildDir(dir string) error {
 	marker := filepath.Join(dir, ".owner")
 	owner, err := buildOwner(dir)
 	if err != nil || !localFile(marker) {
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	data, err := os.ReadFile(marker)
 	if err != nil || string(data) != owner {
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	// Unexpected top-level content is not scratch data. Leave the complete
 	// directory untouched for inspection, including the ownership proof.
@@ -92,10 +92,10 @@ func removeBuildDir(dir string) error {
 		case ".owner":
 		case "source", "tmp", "artifact":
 			if !item.IsDir() {
-				return errors.New("HOME_STATE")
+				return errors.New("RUNTIME_STATE")
 			}
 		default:
-			return errors.New("HOME_STATE")
+			return errors.New("RUNTIME_STATE")
 		}
 	}
 	// Keep the ownership proof until all large files have been removed.

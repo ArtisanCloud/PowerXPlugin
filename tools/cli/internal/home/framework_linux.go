@@ -36,11 +36,11 @@ func (p *project) validateFramework() error {
 	}
 	real, err := filepath.EvalSymlinks(f.Root)
 	if err != nil || real != f.Root || !filepath.IsAbs(real) || real == "/" || f.Mode != "local" || !f.Backend && !f.Frontend || strings.ContainsAny(real, "\r\n") {
-		return errors.New("HOME_FRAMEWORK")
+		return errors.New("RUNTIME_FRAMEWORK")
 	}
 	for _, name := range []string{backend, admin} {
 		if f.enabled(name) && (p.Components[name] == nil || p.Components[name].Build != nil) {
-			return errors.New("HOME_FRAMEWORK")
+			return errors.New("RUNTIME_FRAMEWORK")
 		}
 	}
 	return nil
@@ -53,7 +53,7 @@ func sourceHash(root string, parts ...string) (string, error) {
 	for _, part := range parts {
 		base := filepath.Join(root, part)
 		if real, err := filepath.EvalSymlinks(base); err != nil || real != base || !inside(root, base) {
-			return "", errors.New("HOME_UNSAFE_FILE")
+			return "", errors.New("RUNTIME_UNSAFE_FILE")
 		}
 		err := filepath.WalkDir(base, func(path string, d fs.DirEntry, err error) error {
 			if err != nil {
@@ -94,11 +94,11 @@ func (f *localFramework) identity(ctx context.Context, name string) (*frameworkS
 	}
 	top, err := git("rev-parse", "--show-toplevel")
 	if err != nil || top != f.Root {
-		return nil, errors.New("HOME_FRAMEWORK")
+		return nil, errors.New("RUNTIME_FRAMEWORK")
 	}
 	head, err := git("rev-parse", "--verify", "HEAD")
 	if err != nil || len(head) != 40 && len(head) != 64 {
-		return nil, errors.New("HOME_FRAMEWORK")
+		return nil, errors.New("RUNTIME_FRAMEWORK")
 	}
 	parts := []string{"framework/backend/go"}
 	if name == admin {
@@ -106,11 +106,11 @@ func (f *localFramework) identity(ctx context.Context, name string) (*frameworkS
 	}
 	dirty, err := git(append([]string{"status", "--porcelain", "--untracked-files=all", "--"}, parts...)...)
 	if err != nil {
-		return nil, errors.New("HOME_FRAMEWORK")
+		return nil, errors.New("RUNTIME_FRAMEWORK")
 	}
 	hash, err := sourceHash(f.Root, parts...)
 	if err != nil {
-		return nil, errors.New("HOME_FRAMEWORK")
+		return nil, errors.New("RUNTIME_FRAMEWORK")
 	}
 	return &frameworkSource{Commit: head, SHA: hash, Dirty: dirty != ""}, nil
 }
@@ -120,7 +120,7 @@ func (f *localFramework) identity(ctx context.Context, name string) (*frameworkS
 func (p *project) module(dir, tmp string) (string, error) {
 	path := filepath.Join(dir, "go.mod")
 	if !localFile(path) {
-		return "", errors.New("HOME_BUILD_CONFIG")
+		return "", errors.New("RUNTIME_BUILD_CONFIG")
 	}
 	data, err := os.ReadFile(path)
 	if err != nil {
@@ -128,23 +128,23 @@ func (p *project) module(dir, tmp string) (string, error) {
 	}
 	m, err := modfile.Parse(path, data, nil)
 	if err != nil {
-		return "", errors.New("HOME_BUILD_CONFIG")
+		return "", errors.New("RUNTIME_BUILD_CONFIG")
 	}
 	local := p.Framework.enabled(backend)
 	for _, r := range m.Replace {
 		if r.New.Version == "" && (!local || r.Old.Path != goSDK) {
-			return "", errors.New("HOME_FRAMEWORK")
+			return "", errors.New("RUNTIME_FRAMEWORK")
 		}
 	}
 	if local {
 		target := filepath.Join(p.Framework.Root, "framework/backend/go")
 		file := filepath.Join(target, "go.mod")
 		if !localFile(file) {
-			return "", errors.New("HOME_FRAMEWORK")
+			return "", errors.New("RUNTIME_FRAMEWORK")
 		}
 		sdk, err := os.ReadFile(file)
 		if err != nil || modfile.ModulePath(sdk) != goSDK {
-			return "", errors.New("HOME_FRAMEWORK")
+			return "", errors.New("RUNTIME_FRAMEWORK")
 		}
 		required := false
 		for _, r := range m.Require {
@@ -153,7 +153,7 @@ func (p *project) module(dir, tmp string) (string, error) {
 			}
 		}
 		if !required {
-			return "", errors.New("HOME_FRAMEWORK")
+			return "", errors.New("RUNTIME_FRAMEWORK")
 		}
 		for _, r := range m.Replace {
 			if r.Old.Path == goSDK {
@@ -194,7 +194,7 @@ func (f *localFramework) installFrontend(dir, tmp string, reserve int) error {
 		manifest := filepath.Join(root, "package.json")
 		target := filepath.Join(dir, "node_modules", want)
 		if !localFile(manifest) || !localFile(filepath.Join(target, "package.json")) {
-			return errors.New("HOME_FRAMEWORK")
+			return errors.New("RUNTIME_FRAMEWORK")
 		}
 		var sdk, installed struct {
 			Name  string
@@ -202,11 +202,11 @@ func (f *localFramework) installFrontend(dir, tmp string, reserve int) error {
 		}
 		data, err := os.ReadFile(manifest)
 		if err != nil || json.Unmarshal(data, &sdk) != nil || sdk.Name != want || len(sdk.Files) == 0 {
-			return errors.New("HOME_FRAMEWORK")
+			return errors.New("RUNTIME_FRAMEWORK")
 		}
 		data, err = os.ReadFile(filepath.Join(target, "package.json"))
 		if err != nil || json.Unmarshal(data, &installed) != nil || installed.Name != want {
-			return errors.New("HOME_FRAMEWORK")
+			return errors.New("RUNTIME_FRAMEWORK")
 		}
 		stage := filepath.Join(tmp, pkg)
 		if err = os.Mkdir(stage, 0700); err != nil {
@@ -214,14 +214,14 @@ func (f *localFramework) installFrontend(dir, tmp string, reserve int) error {
 		}
 		for _, item := range append([]string{"package.json"}, sdk.Files...) {
 			if !filepath.IsLocal(item) || filepath.Clean(item) != item || item == "." || ignoreSource(item) {
-				return errors.New("HOME_FRAMEWORK")
+				return errors.New("RUNTIME_FRAMEWORK")
 			}
 			if err = copyPart(root, stage, item, true, reserve); err != nil {
 				return err
 			}
 		}
 		if !localFile(filepath.Join(stage, "index.ts")) {
-			return errors.New("HOME_FRAMEWORK")
+			return errors.New("RUNTIME_FRAMEWORK")
 		}
 		if err = os.Rename(target, stage+".locked"); err != nil {
 			return err
@@ -272,7 +272,7 @@ func (p *project) inspectPackages(ctx context.Context, dir, tmp, mod string) err
 		sdk := p.Framework.enabled(backend) && pkg.Module.Path == goSDK
 		if sdk {
 			if pkg.Module.Dir != filepath.Join(p.Framework.Root, "framework/backend/go") {
-				return errors.New("HOME_FRAMEWORK")
+				return errors.New("RUNTIME_FRAMEWORK")
 			}
 			used = true
 		}
@@ -283,12 +283,12 @@ func (p *project) inspectPackages(ctx context.Context, dir, tmp, mod string) err
 			name := filepath.Join(pkg.Dir, file)
 			rel, err := filepath.Rel(pkg.Module.Dir, name)
 			if err != nil || !filepath.IsLocal(rel) || ignoreSource(filepath.Join(backend, rel)) || !localFile(name) {
-				return errors.New("HOME_UNSAFE_FILE")
+				return errors.New("RUNTIME_UNSAFE_FILE")
 			}
 		}
 	}
 	if p.Framework.enabled(backend) && !used {
-		return errors.New("HOME_FRAMEWORK")
+		return errors.New("RUNTIME_FRAMEWORK")
 	}
 	return nil
 }

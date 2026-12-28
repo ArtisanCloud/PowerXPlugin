@@ -53,7 +53,7 @@ func TestHomeBuildCleanupRequiresOwnership(t *testing.T) {
 	if err := os.Symlink(other, dir); err != nil {
 		t.Fatal(err)
 	}
-	wantCode(t, removeBuildDir(dir), "HOME_STATE")
+	wantCode(t, removeBuildDir(dir), "RUNTIME_STATE")
 	if err := os.Remove(dir); err != nil {
 		t.Fatal(err)
 	}
@@ -62,7 +62,7 @@ func TestHomeBuildCleanupRequiresOwnership(t *testing.T) {
 	}
 	extra := filepath.Join(dir, "unknown")
 	writeFixture(t, extra, "keep")
-	wantCode(t, removeBuildDir(dir), "HOME_STATE")
+	wantCode(t, removeBuildDir(dir), "RUNTIME_STATE")
 	if !localFile(extra) || !localFile(filepath.Join(dir, ".owner")) {
 		t.Fatal(dir)
 	}
@@ -73,7 +73,7 @@ func TestHomeBuildCleanupRequiresOwnership(t *testing.T) {
 	if err := os.Symlink(other, artifact); err != nil {
 		t.Fatal(err)
 	}
-	wantCode(t, removeBuildDir(dir), "HOME_STATE")
+	wantCode(t, removeBuildDir(dir), "RUNTIME_STATE")
 	if err := os.Remove(artifact); err != nil {
 		t.Fatal(err)
 	}
@@ -87,9 +87,9 @@ func TestHomeBuildCleanupRequiresOwnership(t *testing.T) {
 	}
 	file := filepath.Join(dir, "source", "user-file")
 	writeFixture(t, file, "keep")
-	wantCode(t, removeBuildDir(dir), "HOME_STATE")
+	wantCode(t, removeBuildDir(dir), "RUNTIME_STATE")
 	writeFixture(t, filepath.Join(dir, ".owner"), string(marker))
-	wantCode(t, removeBuildDir(dir), "HOME_STATE")
+	wantCode(t, removeBuildDir(dir), "RUNTIME_STATE")
 	for _, name := range []string{file, sentinel, filepath.Join(archived, ".owner")} {
 		if !localFile(name) {
 			t.Fatal(name)
@@ -128,7 +128,7 @@ func TestHomeBuildChildKeepsLease(t *testing.T) {
 	if err = lease.Close(); err != nil {
 		t.Fatal(err)
 	}
-	wantCode(t, removeBuildDir(dir), "HOME_BUSY")
+	wantCode(t, removeBuildDir(dir), "RUNTIME_BUSY")
 	pipe.Close()
 	if err = child.Wait(); err != nil {
 		t.Fatal(err)

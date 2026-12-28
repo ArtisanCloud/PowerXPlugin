@@ -45,19 +45,6 @@ type receipt struct {
 	Source    string    `json:"source_sha256,omitempty"`
 }
 
-func onHome() bool { host, _ := os.Hostname(); return host == "home-pc-ubuntu" }
-
-func root() (string, error) {
-	if onHome() {
-		return fmt.Sprintf("/data/runtime/home-build-%d", os.Getuid()), nil
-	}
-	base, err := os.UserCacheDir()
-	if err != nil {
-		return "", err
-	}
-	return filepath.Join(base, "px-plugin", "builds"), nil
-}
-
 // The random build ID (or registration secret) is bound to a single project
 // and purpose. No path from a saved receipt is ever used for deletion.
 func New(project, purpose, key string) (Job, error) {
@@ -94,10 +81,20 @@ func Space(dir string, mib uint64) error {
 func (j Job) Src() string    { return filepath.Join(j.Path, "src") }
 func (j Job) Tmp() string    { return filepath.Join(j.Path, "tmp") }
 func (j Job) Output() string { return filepath.Join(j.Path, "output") }
-func (j Job) Create(mib uint64) (err error) {
+func (j Job) Create(mib uint64) error {
+	if need, err := NeedsSchedule(); err != nil || need {
+		return ErrSchedule
+	}
+	return j.create(mib)
+}
+func (j Job) create(mib uint64) (err error) {
 	base := filepath.Dir(j.Path)
-	if !onHome() {
-		if err = os.MkdirAll(base, 0700); err != nil {
+	w, err := settings()
+	if err != nil {
+		return err
+	}
+	if w.Scheduler == "none" {
+		if err = mkdirLocal(base); err != nil {
 			return err
 		}
 	}
@@ -302,30 +299,6 @@ func (j Job) RemoveAfter(check func() error) error {
 	return r.complete()
 }
 
-// Home owns the shared cache. Never accept a caller's project-local cache
-// there, and never include a cache in a job's cleanup set.
-func GoCache() (string, error) {
-	if onHome() {
-		base, err := root()
-		if err != nil {
-			return "", err
-		}
-		cache := filepath.Join(base, "go-cache")
-		if _, err = private(cache); err != nil {
-			return "", err
-		}
-		return cache, nil
-	}
-	if value := os.Getenv("GOCACHE"); value != "" {
-		if !filepath.IsAbs(value) {
-			return "", ErrUnsafe
-		}
-		return value, nil
-	}
-	base, err := os.UserCacheDir()
-	return filepath.Join(base, "go-build"), err
-}
-
 func (j Job) Environment(env []string) ([]string, error) {
 	return j.environment(env, true)
 }
@@ -334,13 +307,13 @@ func (j Job) Environment(env []string) ([]string, error) {
 // register the shared cache even when preparing a container build.
 func (j Job) DockerEnvironment(env []string) ([]string, error) { return j.environment(env, false) }
 func (j Job) environment(env []string, hostCache bool) ([]string, error) {
-	home, err := os.UserHomeDir()
+	npm, err := NPMCache()
 	if err != nil {
 		return nil, err
 	}
 	values := map[string]string{
 		"TMPDIR": j.Tmp(), "GOTOOLCHAIN": "local",
-		"NPM_CONFIG_CACHE":        filepath.Join(home, ".npm"),
+		"NPM_CONFIG_CACHE":        npm,
 		"NPM_CONFIG_LOGS_DIR":     j.Tmp(),
 		"NPM_CONFIG_USERCONFIG":   filepath.Join(j.Tmp(), "npmrc"),
 		"NPM_CONFIG_GLOBALCONFIG": "/dev/null",

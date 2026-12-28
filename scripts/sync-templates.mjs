@@ -24,7 +24,28 @@ if (!config?.mappings || !Array.isArray(config.mappings)) {
 }
 
 const args = process.argv.slice(2)
+if (args.some(arg => !['--check', '--agents-only'].includes(arg))) {
+  console.error('Usage: node scripts/sync-templates.mjs [--agents-only] [--check]')
+  process.exit(1)
+}
 const checkMode = args.includes('--check')
+const agentsOnly = args.includes('--agents-only')
+const agents = config.mappings.filter(m => m.name === 'root-agents')
+const agentFiles = ['AGENT.md', 'AGENTS.md', 'docs/ops/powerx-home.md', 'docs/ops/dev-runtime.md']
+const agentTargets = ['scaffold/templates', 'tools/cli/internal/templates/data']
+// A missing source would otherwise disappear from the glob and pass --check.
+const agentGroup = agents[0]
+if (agents.length !== 1 || agentGroup.source !== '.' || agentGroup.prune?.length || agentGroup.exclude?.length ||
+    agentGroup.include?.length !== agentFiles.length ||
+    agentGroup.targets?.length !== agentTargets.length ||
+    !agentFiles.every(file => agentGroup.include.includes(file) &&
+      fs.lstatSync(path.join(rootDir, file), { throwIfNoEntry: false })?.isFile()) ||
+    !agentTargets.every(dir => agentGroup.targets.some(t =>
+      t.path === dir && t.suffix === '.tmpl' && !t.prefix))) {
+  console.error('[sync-templates] Incomplete root-agents mapping or missing runtime documentation')
+  process.exit(1)
+}
+const selected = agentsOnly ? agents : config.mappings
 let diffCount = 0
 const diffFiles = []
 
@@ -42,7 +63,7 @@ const binaryExtensions = new Set([
   ".woff2",
 ])
 
-for (const mapping of config.mappings) {
+for (const mapping of selected) {
   const sourceRoot = path.resolve(rootDir, mapping.source)
   if (!fs.existsSync(sourceRoot)) {
     console.warn(`[sync-templates] Source not found, skip: ${mapping.source}`)
@@ -123,10 +144,10 @@ if (checkMode) {
     }
     process.exit(1)
   } else {
-    console.log('[sync-templates] All templates up to date.')
+    console.log(agentsOnly ? '[sync-templates] Agent templates up to date.' : '[sync-templates] All templates up to date.')
   }
 } else {
-  console.log('[sync-templates] Templates synchronized successfully.')
+  console.log(agentsOnly ? '[sync-templates] Agent templates synchronized.' : '[sync-templates] Templates synchronized successfully.')
 }
 
 function applyReplacements(input, relativePath, replacements) {

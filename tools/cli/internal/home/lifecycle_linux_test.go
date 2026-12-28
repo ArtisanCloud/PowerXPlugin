@@ -13,9 +13,18 @@ import (
 // Exercise the journal, filesystem, build and safety checks without starting
 // a daemon, opening a port or depending on the workstation's Docker settings.
 func TestHomeSwitchTransaction(t *testing.T) {
-	p, profile := fixture(t)
+	for _, target := range []string{legacyTarget, "office", "lab.3"} {
+		t.Run(target, func(t *testing.T) { switchTransaction(t, target) })
+	}
+}
+func switchTransaction(t *testing.T, target string) {
+	base, profile := fixture(t)
+	p, resolveErr := resolveTarget(base.root, target)
+	if resolveErr != nil {
+		t.Fatal(resolveErr)
+	}
 	profile = strings.Split(profile, "  web-admin:")[0] + "    build: [install, -D, -m, '700', example, bin/plugin]\n"
-	writeFixture(t, filepath.Join(p.root, profileFile), profile)
+	writeFixture(t, filepath.Join(p.root, p.profileFile()), profile)
 	source := func(value string) { writeFixture(t, filepath.Join(p.root, "backend", "example"), value) }
 	source("a")
 	id, image := digest([]byte("test-container")), "sha256:"+digest(nil)
@@ -93,7 +102,7 @@ func TestHomeSwitchTransaction(t *testing.T) {
 		if e != nil {
 			t.Fatal(e)
 		}
-		real, e := resolve(p.root)
+		real, e := resolveTarget(p.root, target)
 		if e != nil {
 			t.Fatal(e)
 		}
@@ -112,10 +121,10 @@ func TestHomeSwitchTransaction(t *testing.T) {
 		}
 		return res.Components[backend]
 	}
-	run("HOME_NOT_REGISTERED", "status")
+	run("RUNTIME_NOT_REGISTERED", "status")
 	run("", "init")
 	run("", "init")
-	run("HOME_CREATE_REQUIRED", "start")
+	run("RUNTIME_CREATE_REQUIRED", "start")
 	if created != 0 {
 		t.Fatal(created)
 	}
@@ -143,7 +152,7 @@ func TestHomeSwitchTransaction(t *testing.T) {
 		t.Fatal(partial)
 	}
 	source("bad")
-	run("HOME_START_FAILED", "start", "--create")
+	run("RUNTIME_START_FAILED", "start", "--create")
 	requireAbsent(t, work)
 	if !localFile(legacy) {
 		t.Fatal(legacy)
@@ -167,8 +176,8 @@ func TestHomeSwitchTransaction(t *testing.T) {
 	if live != "b" || second.Previous.SHA != first.Current.SHA || restarts != 1 {
 		t.Fatal(second)
 	}
-	writeFixture(t, filepath.Join(p.root, "deploy/home.next.yaml"), profile+"# reviewed\n")
-	run("", "configure", "--apply", "--file", "deploy/home.next.yaml")
+	writeFixture(t, filepath.Join(p.root, "deploy/candidate.yaml"), profile+"# reviewed\n")
+	run("", "configure", "--apply", "--file", "deploy/candidate.yaml")
 	status := run("", "status")
 	if status.Current.SHA != second.Current.SHA || status.Previous.SHA != first.Current.SHA || status.Container != id || restarts != 1 || created != 2 {
 		t.Fatal(status)
@@ -177,8 +186,8 @@ func TestHomeSwitchTransaction(t *testing.T) {
 		t.Fatal(e)
 	}
 	source("bad")
-	fail := run("HOME_RESTORED", "update", "backend")
-	if live != "b" || fail.Cause != "HOME_STOPPED" || !fail.Recovered || fail.Pending != nil || restarts != 2 {
+	fail := run("RUNTIME_RESTORED", "update", "backend")
+	if live != "b" || fail.Cause != "RUNTIME_STOPPED" || !fail.Recovered || fail.Pending != nil || restarts != 2 {
 		t.Fatal(fail, restarts)
 	}
 	run("", "rollback")
@@ -207,14 +216,14 @@ func TestHomeSwitchTransaction(t *testing.T) {
 	}
 	writeFixture(t, filepath.Join(work, "tmp", "abandoned"), "unused")
 	before := restarts
-	run("HOME_PENDING", "status")
+	run("RUNTIME_PENDING", "status")
 	if !localFile(filepath.Join(work, "tmp", "abandoned")) {
 		t.Fatal(work)
 	}
 	if restarts != before {
 		t.Fatal(restarts)
 	}
-	run("HOME_RESTORED", "start")
+	run("RUNTIME_RESTORED", "start")
 	requireAbsent(t, work)
 	if !localFile(legacy) {
 		t.Fatal(legacy)
@@ -225,14 +234,14 @@ func TestHomeSwitchTransaction(t *testing.T) {
 	before = restarts
 	source("d")
 	interrupted = true
-	run("HOME_STOPPED", "update", "backend")
+	run("RUNTIME_STOPPED", "update", "backend")
 	interrupted = false
 	info.State.Running = true
-	info.Config.Labels[labelPrefix+"token"] = "other"
-	run("HOME_OWNERSHIP", "start", "--create")
+	info.Config.Labels[p.labelPrefix()+"token"] = "other"
+	run("RUNTIME_OWNERSHIP", "start", "--create")
 	if restarts != before || created != 2 || removed != 1 {
 		t.Fatal(restarts, created, removed)
 	}
-	writeFixture(t, filepath.Join(p.root, profileFile), profile+"# changed\n")
-	run("HOME_DRIFT", "update", "backend")
+	writeFixture(t, filepath.Join(p.root, p.profileFile()), profile+"# changed\n")
+	run("RUNTIME_CONFIG_DRIFT", "update", "backend")
 }

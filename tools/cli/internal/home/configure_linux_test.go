@@ -52,7 +52,7 @@ func TestConfigureFrameworkOnly(t *testing.T) {
 	next := "deploy/home.next.yaml"
 	candidate := filepath.Join(p.root, next)
 	writeFixture(t, candidate, strings.Replace(profile, "18091", "19091", 1))
-	run("HOME_CONFIG_SCOPE", "configure", "--apply", "--file", next)
+	run("RUNTIME_CONFIG_SCOPE", "configure", "--apply", "--file", next)
 	data := profile + "\nframework:\n  mode: local\n  root: " + fw + "\n  backend: true\n  frontend: true\n"
 	writeFixture(t, candidate, data)
 	file := filepath.Join(p.state, "registration.json")
@@ -74,12 +74,12 @@ func TestConfigureFrameworkOnly(t *testing.T) {
 		t.Fatal(err)
 	}
 	writeFixture(t, path, profile)
-	run("HOME_CONFIG_PENDING", "status")
+	run("RUNTIME_CONFIG_PENDING", "status")
 	run("", "configure", "--apply", "--file", next)
 	restored, err := p.read()
 	if err != nil || !reflect.DeepEqual(restored, old) {
 		t.Fatal(err)
 	}
 	writeFixture(t, path, data)
-	run("HOME_DRIFT", "configure", "--apply", "--file", next)
+	run("RUNTIME_CONFIG_DRIFT", "configure", "--apply", "--file", next)
 }

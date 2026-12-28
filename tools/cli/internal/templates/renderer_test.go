@@ -1,12 +1,15 @@
 package templates
 
 import (
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
 
 func TestRenderAll_EmbeddedTemplatesParse(t *testing.T) {
-	result, err := RenderAll(t.TempDir(), Data{
+	out := t.TempDir()
+	result, err := RenderAll(out, Data{
 		PluginID:           "com.powerx.template-test",
 		PluginName:         "Template Test",
 		PluginSlug:         "template-test",
@@ -25,6 +28,12 @@ func TestRenderAll_EmbeddedTemplatesParse(t *testing.T) {
 	}, Options{})
 	if err != nil {
 		t.Fatalf("RenderAll() error = %v", err)
+	}
+	for _, file := range []string{"AGENT.md", "AGENTS.md", "docs/ops/dev-runtime.md"} {
+		raw, err := os.ReadFile(filepath.Join(out, file))
+		if err != nil || !strings.Contains(string(raw), "dev-runtime.md") && !strings.Contains(string(raw), "px-plugin dev runtime") {
+			t.Fatal(file, err)
+		}
 	}
 	for _, name := range result.Files {
 		if strings.Contains(name, "/backend/bin/") {

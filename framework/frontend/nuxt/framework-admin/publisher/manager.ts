@@ -1,7 +1,8 @@
 import { spawn, type ChildProcess } from 'node:child_process'
-import { lstat, mkdtemp, readFile, realpath, rm, writeFile } from 'node:fs/promises'
+import { lstat, mkdir, mkdtemp, statfs, readFile, realpath, rm, writeFile } from 'node:fs/promises'
 import { dirname, join, resolve } from 'node:path'
-import { tmpdir } from 'node:os'
+import { compilerCommand, policyKeys, prepareDirectory, workstation } from './workstation'
+import { randomUUID } from 'node:crypto'
 import { createPublisherProxy, PublisherProxyError, validatePublisherBoundary, type ProxyRequest } from './proxy'
 import { activeBuildStages, activeSubmissionStages, activeUploadStages, directBuildFeature, type PublisherConnection } from './types'
 
@@ -38,7 +39,7 @@ export function managedPublisherOrigin(request: ProxyRequest): string {
 }
 
 const developmentEnvironment = () => Object.fromEntries(
-  Object.entries(process.env).filter(([key]) => ['PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL', 'GOCACHE', 'GOMODCACHE', 'GOPATH', 'DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy'].includes(key))
+  Object.entries(process.env).filter(([key]) => [...policyKeys, 'PATH', 'HOME', 'TMPDIR', 'LANG', 'LC_ALL', 'GOCACHE', 'GOMODCACHE', 'GOPATH', 'DOCKER_HOST', 'DOCKER_CONTEXT', 'DOCKER_CONFIG', 'DBUS_SESSION_BUS_ADDRESS', 'XDG_RUNTIME_DIR', 'HTTP_PROXY', 'HTTPS_PROXY', 'NO_PROXY', 'http_proxy', 'https_proxy', 'no_proxy'].includes(key))
 )
 
 type ProxyResponse = Awaited<ReturnType<ReturnType<typeof createPublisherProxy>>>
@@ -59,6 +60,16 @@ export function createPublisherManager(options: PublisherManagerOptions) {
   const previousClosed = registry.get(key)?.close()
   let child: ChildProcess | undefined
   let directory = ''
+  let identity = ''
+  async function releaseDirectory() {
+    if (!directory) return
+    const info = await lstat(directory)
+    if (!info.isDirectory() || info.uid !== process.getuid?.() || (info.mode & 0o077) ||
+        await realpath(directory) !== directory || identity !== [info.dev, info.ino].join(':'))
+      throw failure('compiler', 'BUILD_JOB_UNSAFE')
+    await rm(directory, { recursive: true })
+    directory = identity = ''
+  }
   let origin = ''
   let closed = false
   let preparing: Promise<void> | undefined
@@ -107,19 +118,41 @@ export function createPublisherManager(options: PublisherManagerOptions) {
       repository = parent
     }
     if (!source) return 'px-plugin'
-    if (directory) await rm(directory, { recursive: true, force: true })
-    directory = await mkdtemp(join(tmpdir(), 'powerx-publisher-runtime-'))
-    const binary = join(directory, 'px-plugin')
-    const workspace = join(directory, 'go.work')
+    await releaseDirectory()
+    const policy = await workstation()
+    const uid = process.getuid?.()
+    const base = policy.root
+    const env: NodeJS.ProcessEnv = developmentEnvironment()
+    const id = process.env.XDOCKER_JOB_ID || ''
+    const groups = process.platform === 'linux' ? await readFile('/proc/self/cgroup', 'utf8') : ''
+    for (const path of [base, policy.goCache]) {
+      await prepareDirectory(path, policy.required)
+      const space = await statfs(path)
+      if (space.bavail * space.bsize < 2560 * 1024 * 1024) throw new PublisherProxyError('PUBLISHER_BUILD_SPACE', 503)
+    }
+    env.GOCACHE = policy.goCache
+    directory = await mkdtemp(join(base, 'job.'))
+    const created = await lstat(directory)
+    identity = [created.dev, created.ino].join(':')
+    await writeFile(join(directory, '.home-task.json'), JSON.stringify({
+      project: 'PowerXPlugin', task_id: randomUUID(), purpose: 'publisher-bootstrap',
+      uid, path: directory, created_at: new Date().toISOString(), pid: process.pid,
+      xdocker_job_id: id || undefined
+    }), { mode: 0o600, flag: 'wx' })
+    for (const name of ['src', 'tmp', 'output']) await mkdir(join(directory, name), { mode: 0o700 })
+    env.TMPDIR = join(directory, 'tmp')
+    const binary = join(directory, 'output', 'px-plugin')
+    const workspace = join(directory, 'src', 'go.work')
+    const command = await compilerCommand(['build', '-trimpath', '-o', binary, './cmd/px-plugin'], policy, id, groups)
     await writeFile(workspace, `go 1.24.0\n\nuse (\n ${JSON.stringify(join(repository, 'framework/backend/go'))}\n ${JSON.stringify(join(repository, 'tools/cli'))}\n)\n`, { mode: 0o600 })
     await new Promise<void>((done, reject) => {
       let diagnostic = ''
-      const process = compiler = spawn('go', ['build', '-o', binary, './cmd/px-plugin'], {
+      const process = compiler = spawn(command.program, command.args, {
         cwd: join(repository, 'tools/cli'), detached: true,
-        env: { ...developmentEnvironment(), GOWORK: workspace }, stdio: ['ignore', 'ignore', 'pipe']
+        env: { ...env, GOWORK: workspace }, stdio: ['ignore', 'ignore', 'pipe']
       })
       process.stderr?.on('data', chunk => { diagnostic = (diagnostic + chunk.toString()).slice(0, 4096) })
-      const timeout = setTimeout(() => { void stop(process); reject(new PublisherProxyError('PUBLISHER_EXECUTOR_PREPARATION_FAILED', 503)) }, 150000)
+      const timeout = setTimeout(() => { void stop(process); reject(new PublisherProxyError('PUBLISHER_EXECUTOR_PREPARATION_FAILED', 503)) }, policy.required ? 285000 : 150000)
       process.once('error', () => { clearTimeout(timeout); reject(new PublisherProxyError('PUBLISHER_EXECUTOR_PREPARATION_FAILED', 503)) })
       process.once('exit', code => { clearTimeout(timeout); compiler = undefined; code === 0 ? done() : reject(failure('compiler', diagnostic || String(code))) })
     })
@@ -162,8 +195,9 @@ export function createPublisherManager(options: PublisherManagerOptions) {
     if (!preparing && !proxy) preparing = (async () => {
       const workspace = options.workspace ? await realpath(resolve(options.rootDir, options.workspace)) : await publisherWorkspace(options.rootDir)
       try { await start(workspace, nextOrigin) } catch (error) {
+        await stop(compiler); compiler = undefined
         await stop(child); child = undefined
-        if (directory) { await rm(directory, { recursive: true, force: true }); directory = '' }
+        await releaseDirectory()
         throw error
       }
     })().finally(() => { preparing = undefined })
@@ -254,7 +288,7 @@ export function createPublisherManager(options: PublisherManagerOptions) {
         await preparing?.catch(() => {})
         await reconnecting?.catch(() => {})
         await stop(child)
-        if (directory) await rm(directory, { recursive: true, force: true })
+        await releaseDirectory()
         child = undefined; proxy = undefined
         if (registry.get(key) === manager) registry.delete(key)
       })()

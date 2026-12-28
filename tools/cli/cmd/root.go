@@ -41,7 +41,7 @@ func Execute(args []string) error {
 	case "publisher":
 		return runPublisher(args[1:])
 	case "home":
-		return runHome(args[1:])
+		return runRuntime(args[1:], true)
 	case "dev":
 		return runDev(args[1:])
 	case "doctor":
@@ -73,7 +73,8 @@ Commands:
   dist       Experimental distribution workflow
   publish    Upload packaged plugin artefacts to a PowerX registry
   publisher  %s
-  home       %s
+  dev runtime %s
+  home        %s
   dev        Development mode with file watching and hot reload
   doctor     Run toolchain/mTLS/Dev API diagnostics
   iam        Export or seed local IAM data for Standalone mode
@@ -143,7 +144,7 @@ Init examples:
 More help:
   docs/guides/develop/go-cli-dev-watch.md
   docs/guides/cli/go-cli-troubleshooting.md
-`, publisher.Text(publisherLocale(), "summary"), home.Text(publisherLocale(), "summary"), templates.BackendGoGin, templates.FrontendNuxt, backendList, frontendList,
+`, publisher.Text(publisherLocale(), "summary"), home.Text(publisherLocale(), "summary"), home.Text(publisherLocale(), "alias"), templates.BackendGoGin, templates.FrontendNuxt, backendList, frontendList,
 		templates.BackendGoGin, templates.FrontendNuxt,
 		templates.BackendGoGin, templates.FrontendNuxt, templates.FrontendNuxt)
 }

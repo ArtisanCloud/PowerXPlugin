@@ -16,7 +16,7 @@ import (
 	"github.com/powerx-plugin/cli/internal/buildjob"
 )
 
-var errReport = errors.New("HOME_REPORT_PENDING")
+var errReport = errors.New("RUNTIME_REPORT_PENDING")
 var resourceID = regexp.MustCompile(`^[a-f0-9]{32}$`)
 
 // The node administrator opts in a single registered component by granting
@@ -29,11 +29,8 @@ func (p *project) client(name string) (string, error) {
 	if name != backend && name != admin {
 		return "", errReport
 	}
-	if p.state != filepath.Join(home, ".local/state/px-plugin/home", p.id) && p.state != filepath.Join("/data/runtime/powerx-plugin/home", p.id) {
-		return "", nil
-	}
 	dir := filepath.Join(home, ".config/xdocker")
-	path := filepath.Join(dir, "artifact-"+p.id+"-home-"+name+".json")
+	path := filepath.Join(dir, "artifact-"+p.id+"-"+p.target+"-"+name+".json")
 	key := "PX_PLUGIN_XDOCKER_" + strings.ToUpper(strings.ReplaceAll(name, "-", "_")) + "_CLIENT"
 	override := os.Getenv(key)
 	if override != "" {
@@ -111,7 +108,7 @@ func (o *observer) call(ctx context.Context, action string, in any) (response, e
 	if err := buildjob.Artifact(ctx, o.client, in, &reply); err != nil {
 		return reply, err
 	}
-	if reply.Version != 1 || reply.Action != action || reply.Project != o.p.id || reply.Instance != "home" || reply.Component != o.name || reply.Generation == nil || *reply.Generation < 0 || action == "status" && reply.Root != o.p.versions(o.name) {
+	if reply.Version != 1 || reply.Action != action || reply.Project != o.p.id || reply.Instance != o.p.target || reply.Component != o.name || reply.Generation == nil || *reply.Generation < 0 || action == "status" && reply.Root != o.p.versions(o.name) {
 		return reply, errReport
 	}
 	return reply, nil
@@ -217,7 +214,7 @@ func (o *observer) lookup(ctx context.Context, sha, source string) (response, ar
 	}
 	path := filepath.Join(o.p.state, "executions", a.Tool+".json")
 	var t buildjob.Trace
-	if readEvidence(path, &t) != nil || t.Project != o.p.id || t.Purpose != "home-"+o.name || t.Execution != a.Tool || t.Scheduled != a.Job || t.Source != source || t.Artifact != sha || t.Path != a.Origin || t.UID != os.Getuid() || t.Status != "succeeded" || t.Finished == nil || t.CleanupPending || t.CompletionPending || t.Pending != "" || t.Resource != "" && t.Resource != a.Parent {
+	if readEvidence(path, &t) != nil || t.Project != o.p.id || t.Purpose != o.p.target+"-"+o.name || t.Execution != a.Tool || t.Scheduled != a.Job || t.Source != source || t.Artifact != sha || t.Path != a.Origin || t.UID != os.Getuid() || t.Status != "succeeded" || t.Finished == nil || t.CleanupPending || t.CompletionPending || t.Pending != "" || t.Resource != "" && t.Resource != a.Parent {
 		return r, a, errReport
 	}
 	return r, a, nil

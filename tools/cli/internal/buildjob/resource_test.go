@@ -25,7 +25,8 @@ func TestResourceIndependent(t *testing.T) {
 	t.Setenv("XDOCKER_JOB_ID", "")
 	t.Setenv("XDOCKER_RESOURCE_CLI", "")
 	j := testJob(t)
-	if err := j.Create(1); err != nil {
+	// Exercise the receipt format in isolation, without requesting a second grant.
+	if err := j.create(1); err != nil {
 		t.Fatal(err)
 	}
 	if err := j.RecordSource(strings.Repeat("f", 64)); err != nil {

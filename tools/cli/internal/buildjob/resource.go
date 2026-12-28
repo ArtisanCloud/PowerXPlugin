@@ -68,7 +68,11 @@ func (o limitedOutput) Write(p []byte) (int, error) {
 func Artifact(ctx context.Context, client string, in, out any) error {
 	cli := os.Getenv("XDOCKER_RESOURCE_CLI")
 	if cli == "" {
-		cli = filepath.Join(filepath.Dir(Runner), "xdocker-resource")
+		w, err := settings()
+		if err != nil {
+			return ErrRegistration
+		}
+		cli = w.Resource
 	}
 	return resourceCommand(ctx, cli, []string{"artifact", "--client", client}, in, out)
 }

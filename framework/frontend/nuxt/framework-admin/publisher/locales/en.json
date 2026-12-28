@@ -199,6 +199,8 @@
     "PUBLISHER_METHOD_NOT_ALLOWED": "This operation does not accept the requested HTTP method.",
     "PUBLISHER_BUILD_PLATFORM_REQUIRED": "Build directly from an Apple silicon Mac or Linux / amd64 with matching Go and Node.js tools.",
     "PUBLISHER_BUILD_BUSY": "Another build owns this workspace; wait for it to finish or cancel it through its owner.",
+    "PUBLISHER_BUILD_SCHEDULE_FAILED": "XDocker did not complete the build. Check workstation availability and the active job.",
+    "PUBLISHER_BUILD_SPACE": "Insufficient disk space for this build and its safety reserve.",
     "PUBLISHER_BUILD_FAILED": "The isolated build failed; inspect its redacted diagnostics and task stage.",
     "PUBLISHER_BUILD_SOURCE_CHANGED": "Build inputs changed during the task; create a new build from the intended source.",
     "PUBLISHER_BUILD_SOURCE_UNSAFE": "The build input, path, dependency or snapshot does not meet the isolated build contract.",

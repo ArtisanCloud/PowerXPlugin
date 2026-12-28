@@ -12,7 +12,6 @@ import (
 	"strings"
 
 	"github.com/powerx-plugin/cli/internal/buildjob"
-	"gopkg.in/yaml.v3"
 )
 
 // Exclude runtime state even when it is untracked. Symlinks are never followed.
@@ -64,7 +63,7 @@ func hashFile(w io.Writer, root, path string, info fs.FileInfo) error {
 		return e
 	}
 	if !info.Mode().IsRegular() {
-		return errors.New("HOME_UNSAFE_FILE")
+		return errors.New("RUNTIME_UNSAFE_FILE")
 	}
 	f, e := os.Open(path)
 	if e != nil {
@@ -73,12 +72,12 @@ func hashFile(w io.Writer, root, path string, info fs.FileInfo) error {
 	defer f.Close()
 	actual, e := f.Stat()
 	if e != nil || !os.SameFile(info, actual) {
-		return errors.New("HOME_UNSAFE_FILE")
+		return errors.New("RUNTIME_UNSAFE_FILE")
 	}
 	fmt.Fprintf(w, "%d:%s:%o:%d:", len(rel), rel, info.Mode().Perm(), info.Size())
 	size, e := io.Copy(w, f)
 	if e != nil || size != info.Size() {
-		return errors.New("HOME_UNSAFE_FILE")
+		return errors.New("RUNTIME_UNSAFE_FILE")
 	}
 	return nil
 }
@@ -107,63 +106,12 @@ func treeDigest(root string) (string, int64, error) {
 	return hex.EncodeToString(h.Sum(nil)), size, err
 }
 
-// This guard catches changed migration/seed inputs. The operator must also
-// review startup code for automatic data changes before declaring code-only.
-func (p *project) guards() (string, error) {
-	h := sha256.New()
-	b, e := os.ReadFile(filepath.Join(p.root, "plugin.yaml"))
-	if e != nil {
-		return "", e
-	}
-	var manifest map[string]yaml.Node
-	if yaml.Unmarshal(b, &manifest) != nil {
-		return "", errors.New("HOME_MANIFEST")
-	}
-	for _, key := range []string{"migrations", "data_lifecycle", "install"} {
-		item, err := yaml.Marshal(manifest[key])
-		if err != nil {
-			return "", err
-		}
-		h.Write(item)
-	}
-	e = filepath.WalkDir(p.root, func(path string, d fs.DirEntry, e error) error {
-		if e != nil {
-			return e
-		}
-		rel, err := filepath.Rel(p.root, path)
-		if err != nil {
-			return err
-		}
-		if ignoreSource(rel) || rel == admin {
-			return skip(d)
-		}
-		if d.IsDir() {
-			return nil
-		}
-		sensitive := false
-		for _, s := range strings.Split(strings.ToLower(rel), "/") {
-			if strings.Contains(s, "migrat") || strings.HasPrefix(s, "seed") || strings.HasSuffix(s, ".sql") {
-				sensitive = true
-			}
-		}
-		if !sensitive {
-			return nil
-		}
-		info, err := d.Info()
-		if err != nil {
-			return err
-		}
-		return hashFile(h, p.root, path, info)
-	})
-	return hex.EncodeToString(h.Sum(nil)), e
-}
-
 func cloneFile(src, dst string, mode fs.FileMode, durable bool) error {
 	return cloneReserved(src, dst, mode, durable, 512)
 }
 func cloneReserved(src, dst string, mode fs.FileMode, durable bool, reserve int) error {
 	if !localFile(src) {
-		return errors.New("HOME_UNSAFE_FILE")
+		return errors.New("RUNTIME_UNSAFE_FILE")
 	}
 	if err := os.MkdirAll(filepath.Dir(dst), 0700); err != nil {
 		return err
@@ -175,12 +123,12 @@ func cloneReserved(src, dst string, mode fs.FileMode, durable bool, reserve int)
 	defer in.Close()
 	info, err := in.Stat()
 	if err != nil || !info.Mode().IsRegular() {
-		return errors.New("HOME_UNSAFE_FILE")
+		return errors.New("RUNTIME_UNSAFE_FILE")
 	}
 	remaining := info.Size()
 	check := func() error {
 		if buildjob.Space(filepath.Dir(dst), uint64(reserve)+(uint64(remaining)+(1<<20)-1)>>20) != nil {
-			return errors.New("HOME_SPACE")
+			return errors.New("RUNTIME_SPACE")
 		}
 		return nil
 	}
@@ -216,7 +164,7 @@ func copyPart(src, dst, part string, source bool, reserve int) error {
 	base := filepath.Join(src, part)
 	real, err := filepath.EvalSymlinks(base)
 	if err != nil || real != base || !inside(src, base) {
-		return errors.New("HOME_UNSAFE_FILE")
+		return errors.New("RUNTIME_UNSAFE_FILE")
 	}
 	return filepath.WalkDir(base, func(path string, d fs.DirEntry, e error) error {
 		if e != nil {
@@ -230,7 +178,7 @@ func copyPart(src, dst, part string, source bool, reserve int) error {
 			return skip(d)
 		}
 		if forbidden(rel) {
-			return errors.New("HOME_UNSAFE_FILE")
+			return errors.New("RUNTIME_UNSAFE_FILE")
 		}
 		target := filepath.Join(dst, rel)
 		if d.IsDir() {
@@ -241,7 +189,7 @@ func copyPart(src, dst, part string, source bool, reserve int) error {
 			return err
 		}
 		if !info.Mode().IsRegular() {
-			return errors.New("HOME_UNSAFE_FILE")
+			return errors.New("RUNTIME_UNSAFE_FILE")
 		}
 		return cloneReserved(path, target, 0600|info.Mode().Perm()&0100, !source, reserve)
 	})

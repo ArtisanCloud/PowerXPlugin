@@ -203,7 +203,7 @@ func TestObserverRefusesMismatchAndRechecksGeneration(t *testing.T) {
 		t.Fatal("missing_review", err)
 	}
 	f.mode(t, "conflict")
-	res, err := execute(ctx, request{entry: f.root, action: "sync", component: backend})
+	res, err := execute(ctx, request{target: legacyTarget, entry: f.root, action: "sync", component: backend})
 	if err != nil || res.Message != "report_sent" {
 		t.Fatal(err)
 	}

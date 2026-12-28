@@ -20,7 +20,7 @@ func (p *project) space(extraMiB int) error {
 		return e
 	}
 	if stat.Bavail*uint64(stat.Bsize) < (uint64(p.Reserve)+uint64(extraMiB))<<20 {
-		return errors.New("HOME_SPACE")
+		return errors.New("RUNTIME_SPACE")
 	}
 	return nil
 }
@@ -28,7 +28,7 @@ func (p *project) space(extraMiB int) error {
 func (p *project) command(ctx context.Context, dir, tmp string, stdout io.Writer, argv ...string) error {
 	job, ok := buildjob.From(ctx)
 	if !ok || tmp != job.Tmp() {
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	ctx, cancel := context.WithTimeout(ctx, 30*time.Minute)
 	defer cancel()
@@ -40,7 +40,7 @@ func (p *project) command(ctx context.Context, dir, tmp string, stdout io.Writer
 	cmd.Stdout = stdout
 	env, err := job.Environment(cmd.Env)
 	if err != nil {
-		return errors.New("HOME_BUILD_CONFIG")
+		return errors.New("RUNTIME_BUILD_CONFIG")
 	}
 	cmd.Env = env
 	lease, err := job.Attach(cmd)
@@ -52,7 +52,7 @@ func (p *project) command(ctx context.Context, dir, tmp string, stdout io.Writer
 	cmd.SysProcAttr = &syscall.SysProcAttr{Setpgid: true}
 	cmd.Cancel = func() error { return syscall.Kill(-cmd.Process.Pid, syscall.SIGKILL) }
 	if cmd.Start() != nil {
-		return errors.New("HOME_BUILD")
+		return errors.New("RUNTIME_BUILD")
 	}
 	done := make(chan error, 1)
 	go func() { done <- cmd.Wait() }()
@@ -62,7 +62,7 @@ func (p *project) command(ctx context.Context, dir, tmp string, stdout io.Writer
 		select {
 		case err := <-done:
 			if err != nil || ctx.Err() != nil {
-				return errors.New("HOME_BUILD")
+				return errors.New("RUNTIME_BUILD")
 			}
 			return p.buildSpace(job)
 		case <-ticker.C:
@@ -76,8 +76,16 @@ func (p *project) command(ctx context.Context, dir, tmp string, stdout io.Writer
 }
 
 func (p *project) buildSpace(job buildjob.Job) error {
-	if buildjob.Space(job.Path, uint64(p.Reserve)) != nil {
-		return errors.New("HOME_SPACE")
+	cache, e := buildjob.GoCache()
+	if e != nil {
+		return errors.New("RUNTIME_BUILD_CONFIG")
+	}
+	npm, e := buildjob.NPMCache()
+	if e != nil {
+		return errors.New("RUNTIME_BUILD_CONFIG")
+	}
+	if buildjob.Space(job.Path, uint64(p.Reserve)) != nil || buildjob.Space(cache, uint64(p.Reserve)) != nil || buildjob.Space(npm, uint64(p.Reserve)) != nil {
+		return errors.New("RUNTIME_SPACE")
 	}
 	return p.space(0)
 }
@@ -89,7 +97,7 @@ func (p *project) compile(ctx context.Context, name, dir, src, tmp string) error
 		if c.Build[0] == "make" {
 			cache, err := buildjob.GoCache()
 			if err != nil {
-				return errors.New("HOME_BUILD_CONFIG")
+				return errors.New("RUNTIME_BUILD_CONFIG")
 			}
 			args := append([]string(nil), c.Build...)
 			return run(append(args, buildjob.MakeCacheArgs(cache)...)...)
@@ -106,7 +114,7 @@ func (p *project) compile(ctx context.Context, name, dir, src, tmp string) error
 		}
 		entry := filepath.Join(src, c.entry)
 		if _, err := os.Lstat(entry); !errors.Is(err, os.ErrNotExist) {
-			return errors.New("HOME_UNSAFE_FILE")
+			return errors.New("RUNTIME_UNSAFE_FILE")
 		}
 		if err = os.MkdirAll(filepath.Dir(entry), 0700); err != nil {
 			return err
@@ -114,7 +122,7 @@ func (p *project) compile(ctx context.Context, name, dir, src, tmp string) error
 		return run("go", "build", "-buildvcs=false", "-mod=readonly", "-modfile="+mod, "-trimpath", "-o", entry, "./cmd/plugin")
 	}
 	if !localFile(filepath.Join(dir, "package-lock.json")) {
-		return errors.New("HOME_BUILD_CONFIG")
+		return errors.New("RUNTIME_BUILD_CONFIG")
 	}
 	if err := run("npm", "ci", "--include=dev", "--prefer-offline", "--no-audit", "--no-fund", "--workspaces=false"); err != nil {
 		return err
@@ -143,7 +151,7 @@ func (p *project) publicManifest(src string) error {
 	}
 	var doc map[string]any
 	if yaml.Unmarshal(b, &doc) != nil || doc["id"] != p.id || doc["version"] != p.version {
-		return errors.New("HOME_MANIFEST")
+		return errors.New("RUNTIME_MANIFEST")
 	}
 	for _, chain := range [][]string{{"runtime"}, {"frontend", "admin", "process"}} {
 		node := doc
@@ -169,11 +177,11 @@ func (p *project) collect(name, src, out string) error {
 	c := p.Components[name]
 	entry := filepath.Join(src, c.entry)
 	if !localFile(entry) {
-		return errors.New("HOME_ARTIFACT")
+		return errors.New("RUNTIME_ARTIFACT")
 	}
 	info, e := os.Stat(entry)
 	if e != nil || info.Size() == 0 || name == backend && info.Mode()&0100 == 0 {
-		return errors.New("HOME_ARTIFACT")
+		return errors.New("RUNTIME_ARTIFACT")
 	}
 	parts := []string{"web-admin/.output"}
 	if name == backend {
@@ -191,7 +199,7 @@ func (p *project) collect(name, src, out string) error {
 }
 
 func (p *project) job(name, token string) (buildjob.Job, error) {
-	return buildjob.New(p.id, "home-"+name, p.root+"\x00"+p.state+"\x00"+token)
+	return buildjob.New(p.id, p.target+"-"+name, p.root+"\x00"+p.state+"\x00"+token)
 }
 func (p *project) cleanupBuild(name, token string) error {
 	job, err := p.job(name, token)
@@ -199,13 +207,13 @@ func (p *project) cleanupBuild(name, token string) error {
 		return err
 	}
 	if err = job.Recover(p.state, "", nil); errors.Is(err, buildjob.ErrCompletion) {
-		return errors.New("HOME_COMPLETION_PENDING")
+		return errors.New("RUNTIME_COMPLETION_PENDING")
 	} else if errors.Is(err, buildjob.ErrRegistration) {
-		return errors.New("HOME_RESOURCE_PENDING")
+		return errors.New("RUNTIME_RESOURCE_PENDING")
 	} else if errors.Is(err, buildjob.ErrBusy) {
-		return errors.New("HOME_BUSY")
+		return errors.New("RUNTIME_BUSY")
 	} else if err != nil {
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	return removeBuildDir(p.buildDir(name, token))
 }
@@ -213,6 +221,9 @@ func (p *project) cleanupBuild(name, token string) error {
 // Only the validated runtime files are staged next to the version store.
 // The build volume and state directory can be on different filesystems.
 func (p *project) build(ctx context.Context, name, token string, accept func(*release, string) error) (resultErr error) {
+	if need, err := buildjob.NeedsSchedule(); err != nil || need {
+		return errors.New("RUNTIME_SCHEDULE")
+	}
 	c := p.Components[name]
 	if err := p.space(c.BuildMiB); err != nil {
 		return err
@@ -223,18 +234,18 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 	}
 	if err = job.Create(uint64(p.Reserve) + uint64(c.BuildMiB)); err != nil {
 		if errors.Is(err, buildjob.ErrRegistration) {
-			return errors.New("HOME_RESOURCE_PENDING")
+			return errors.New("RUNTIME_RESOURCE_PENDING")
 		}
 		if errors.Is(err, buildjob.ErrSpace) {
-			return errors.New("HOME_SPACE")
+			return errors.New("RUNTIME_SPACE")
 		}
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	trace, err := job.Trace(p.state, "")
 	defer func() {
 		if trace != nil {
 			if _, err := os.Lstat(job.Path); err == nil && trace.Refresh() != nil {
-				resultErr = errors.New("HOME_STATE")
+				resultErr = errors.New("RUNTIME_STATE")
 			}
 		}
 		cleanErr := resultErr
@@ -242,13 +253,13 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 			cleanErr = job.Remove()
 		}
 		if errors.Is(cleanErr, buildjob.ErrCompletion) {
-			resultErr = errors.New("HOME_COMPLETION_PENDING")
+			resultErr = errors.New("RUNTIME_COMPLETION_PENDING")
 		} else if errors.Is(cleanErr, buildjob.ErrRegistration) {
-			resultErr = errors.New("HOME_RESOURCE_PENDING")
+			resultErr = errors.New("RUNTIME_RESOURCE_PENDING")
 		} else if errors.Is(cleanErr, buildjob.ErrBusy) {
-			resultErr = errors.New("HOME_BUSY")
+			resultErr = errors.New("RUNTIME_BUSY")
 		} else if cleanErr != nil {
-			resultErr = errors.New("HOME_STATE")
+			resultErr = errors.New("RUNTIME_STATE")
 		}
 		if trace != nil {
 			status := "succeeded"
@@ -259,12 +270,12 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 				status = "cancelled"
 			}
 			if trace.Finish(status, cleanErr) != nil {
-				resultErr = errors.New("HOME_STATE")
+				resultErr = errors.New("RUNTIME_STATE")
 			}
 		}
 	}()
 	if err != nil {
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	ctx = job.Context(ctx)
 	src, tmp := job.Src(), job.Tmp()
@@ -274,7 +285,7 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 	if direct {
 		dir = filepath.Join(p.root, backend)
 		if !localFile(filepath.Join(dir, "go.mod")) {
-			return errors.New("HOME_BUILD_CONFIG")
+			return errors.New("RUNTIME_BUILD_CONFIG")
 		}
 		live, err = sourceHash(p.root, backend)
 		if err != nil {
@@ -285,7 +296,7 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 		}
 		for _, part := range c.Resources {
 			if ignoreSource(part) {
-				return errors.New("HOME_UNSAFE_FILE")
+				return errors.New("RUNTIME_UNSAFE_FILE")
 			}
 			if err = copyPart(p.root, src, part, true, p.Reserve); err != nil {
 				return err
@@ -308,7 +319,7 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 	source = sourceID(source, fw)
 	trace.Source = source
 	if err = trace.Save(); err != nil {
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	if err = job.RecordSource(source); err != nil {
 		return err
@@ -322,13 +333,13 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 	if direct {
 		now, err := sourceHash(p.root, backend)
 		if err != nil || now != live {
-			return errors.New("HOME_DRIFT")
+			return errors.New("RUNTIME_CONFIG_DRIFT")
 		}
 	}
 	if fw != nil {
 		now, err := p.Framework.identity(ctx, name)
 		if err != nil || now == nil || *fw != *now {
-			return errors.New("HOME_DRIFT")
+			return errors.New("RUNTIME_CONFIG_DRIFT")
 		}
 	}
 	if ctx.Err() != nil {
@@ -351,16 +362,16 @@ func (p *project) build(ctx context.Context, name, token string, accept func(*re
 		return err
 	}
 	if err = trace.Refresh(); err != nil {
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	if err = job.Remove(); err != nil {
 		if errors.Is(err, buildjob.ErrCompletion) {
 			return err
 		}
 		if errors.Is(err, buildjob.ErrBusy) {
-			return errors.New("HOME_BUSY")
+			return errors.New("RUNTIME_BUSY")
 		}
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	id, _, err := treeDigest(out)
 	if err != nil {

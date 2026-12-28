@@ -11,8 +11,8 @@ import (
 )
 
 func execute(ctx context.Context, req request) (result, error) {
-	res := result{Action: req.action, Profile: profileFile}
-	p, e := resolve(req.entry)
+	res := result{Action: req.action, Target: req.target, Profile: targetFile(req.target)}
+	p, e := resolveTarget(req.entry, req.target)
 	if e != nil {
 		return res, e
 	}
@@ -27,10 +27,10 @@ func execute(ctx context.Context, req request) (result, error) {
 	if req.action == "update" || req.create {
 		need, err := buildjob.NeedsSchedule()
 		if err != nil {
-			return res, errors.New("HOME_SCHEDULE")
+			return res, errors.New("RUNTIME_SCHEDULE")
 		}
 		if need {
-			args := []string{"home", req.action, "--entry", p.root}
+			args := []string{"dev", "runtime", req.action, "--target", p.target, "--entry", p.root}
 			if req.component != "" {
 				args = append(args, req.component)
 			}
@@ -41,7 +41,7 @@ func execute(ctx context.Context, req request) (result, error) {
 			// The outer process waits for the scope, not just the component lock.
 			reportErr := p.flushReports(ctx, req.component)
 			if err != nil {
-				return res, errors.New("HOME_SCHEDULE")
+				return res, errors.New("RUNTIME_SCHEDULE")
 			}
 			return res, reportErr
 		}
@@ -59,9 +59,9 @@ func (p *project) apply(ctx context.Context, req request, res result) (result, e
 	var e error
 	res.Plugin = p.id
 	init := req.action == "init"
-	if _, e := os.Lstat(filepath.Join(p.root, profileFile)); errors.Is(e, os.ErrNotExist) {
+	if _, e := os.Lstat(filepath.Join(p.root, p.profileFile())); errors.Is(e, os.ErrNotExist) {
 		if !init {
-			return res, errors.New("HOME_NOT_REGISTERED")
+			return res, errors.New("RUNTIME_NOT_REGISTERED")
 		}
 		if e = p.scaffold(); e != nil {
 			return res, e
@@ -73,10 +73,10 @@ func (p *project) apply(ctx context.Context, req request, res result) (result, e
 		return res, e
 	}
 	if req.component != "" && p.Components[req.component] == nil {
-		return res, errors.New("HOME_COMPONENT")
+		return res, errors.New("RUNTIME_COMPONENT")
 	}
 	if req.action == "rollback" && req.component == "" && len(p.Components) != 1 {
-		return res, errors.New("HOME_USAGE")
+		return res, errors.New("RUNTIME_USAGE")
 	}
 	lock, e := p.lock(init, req.action == "status" || req.mode == "--check")
 	if e != nil {
@@ -84,7 +84,7 @@ func (p *project) apply(ctx context.Context, req request, res result) (result, e
 	}
 	defer lock.Close()
 	state, e := p.readRegistration(req.action == "configure")
-	fresh := init && e != nil && e.Error() == "HOME_NOT_REGISTERED"
+	fresh := init && e != nil && e.Error() == "RUNTIME_NOT_REGISTERED"
 	if e != nil && !fresh {
 		return res, e
 	}
@@ -125,7 +125,7 @@ func (p *project) apply(ctx context.Context, req request, res result) (result, e
 		if err != nil {
 			r.Status = err.Error()
 			if Text("en", r.Status) == "" {
-				r.Status = "HOME_IO"
+				r.Status = "RUNTIME_IO"
 			}
 			if failure == nil {
 				failure = err
@@ -145,9 +145,9 @@ func (p *project) register(ctx context.Context) (*registration, error) {
 	}
 	guards, e := p.guards()
 	if e != nil {
-		return nil, e
+		return nil, errors.New("RUNTIME_VALIDATION_FAILED")
 	}
-	st := &registration{Schema: 1, Root: p.root, Plugin: p.id, Host: p.Host,
+	st := &registration{Schema: 1, GuardVersion: 2, Target: p.target, Root: p.root, Plugin: p.id, Host: p.Host,
 		Guards: guards, Token: digest(token), Config: p.configSHA, Components: map[string]*slot{}}
 	if e = privateDir(filepath.Join(p.state, "private"), true); e != nil {
 		return nil, e
@@ -163,7 +163,7 @@ func (p *project) register(ctx context.Context) (*registration, error) {
 		if empty, e := p.vacant(ctx, name); e != nil {
 			return nil, e
 		} else if !empty {
-			return nil, errors.New("HOME_OWNERSHIP")
+			return nil, errors.New("RUNTIME_OWNERSHIP")
 		}
 		image, e := p.pinnedImage(ctx, c.Image)
 		if e != nil {
@@ -178,7 +178,7 @@ func (p *project) register(ctx context.Context) (*registration, error) {
 			return nil, e
 		}
 		if entries, e := os.ReadDir(p.versions(name)); e != nil || len(entries) > 0 {
-			return nil, errors.New("HOME_STATE")
+			return nil, errors.New("RUNTIME_STATE")
 		}
 	}
 	if err := p.save(st); err != nil {
@@ -196,18 +196,10 @@ func (p *project) validateInputs(name string, st *registration) error {
 		return err
 	}
 	if private != st.Components[name].Private {
-		return errors.New("HOME_DRIFT")
+		return errors.New("RUNTIME_CONFIG_DRIFT")
 	}
 	return nil
 }
-func (p *project) validateSource(st *registration) error {
-	guard, e := p.guards()
-	if e != nil || guard != st.Guards {
-		return errors.New("HOME_DATA_CHANGE")
-	}
-	return nil
-}
-
 func (p *project) run(ctx context.Context, req request, name string, st *registration, r *report) error {
 	action := req.action
 	s := st.Components[name]
@@ -216,7 +208,7 @@ func (p *project) run(ctx context.Context, req request, name string, st *registr
 	}
 	if s.Pending != nil {
 		if action == "init" || action == "status" {
-			return errors.New("HOME_PENDING")
+			return errors.New("RUNTIME_PENDING")
 		}
 		// Service recovery takes priority over removing scratch files.
 		err := p.recover(name, st, r)
@@ -235,17 +227,17 @@ func (p *project) run(ctx context.Context, req request, name string, st *registr
 	}
 	if s.Current == nil {
 		if s.Container != "" {
-			return errors.New("HOME_STATE")
+			return errors.New("RUNTIME_STATE")
 		}
 		if _, e := os.Lstat(filepath.Join(p.mount(name), "current")); !errors.Is(e, os.ErrNotExist) {
-			return errors.New("HOME_DRIFT")
+			return errors.New("RUNTIME_CONFIG_DRIFT")
 		}
 		empty, e := p.vacant(ctx, name)
 		if e != nil {
 			return e
 		}
 		if !empty {
-			return errors.New("HOME_OWNERSHIP")
+			return errors.New("RUNTIME_OWNERSHIP")
 		}
 		switch action {
 		case "init", "status":
@@ -253,10 +245,10 @@ func (p *project) run(ctx context.Context, req request, name string, st *registr
 			return p.validateSource(st)
 		case "start":
 			if !req.create {
-				return errors.New("HOME_CREATE_REQUIRED")
+				return errors.New("RUNTIME_CREATE_REQUIRED")
 			}
 		default:
-			return errors.New("HOME_NOT_STARTED")
+			return errors.New("RUNTIME_NOT_STARTED")
 		}
 	} else {
 		if e := p.verify(name, s.Current, true); e != nil {
@@ -281,7 +273,7 @@ func (p *project) run(ctx context.Context, req request, name string, st *registr
 				return nil
 			}
 			if !info.State.Running {
-				return errors.New("HOME_STOPPED")
+				return errors.New("RUNTIME_STOPPED")
 			}
 			if e = p.check(ctx, name, st, r, false); e != nil {
 				return e

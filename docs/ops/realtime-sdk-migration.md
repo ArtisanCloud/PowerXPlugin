@@ -1,6 +1,6 @@
 # 迁移到 Framework 统一实时订阅
 
-配套版本为 Go Framework `v0.0.32`、Client `0.0.16` 和 Admin `0.0.15`。Admin 精确依赖此版本的 Client。仅修正前端路由无需更新 Go。解决 delegated 连接每分钟断开的问题还需调整 Go 握手，Core 合同保持不变。恢复策略为重新订阅后读取最新业务数据，不提供历史事件续传。
+配套版本为 Go Framework `v0.0.32`、Client `0.0.16` 和 Admin `0.0.15`。需要[多工作站调度](dev-runtime.md)时使用 Admin `0.0.16` 和 CLI `v1.0.7`，Client 与 Go 版本保持不变。Admin 精确依赖此版本的 Client。仅修正前端路由无需更新 Go。解决 delegated 连接每分钟断开的问题还需调整 Go 握手，Core 合同保持不变。恢复策略为重新订阅后读取最新业务数据，不提供历史事件续传。
 
 ## 安装和核验
 

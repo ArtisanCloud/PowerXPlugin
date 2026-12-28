@@ -496,6 +496,9 @@ mappings:
     source: .
     include:
       - "AGENTS.md"
+      - "AGENT.md"
+      - "docs/ops/powerx-home.md"
+      - "docs/ops/dev-runtime.md"
     targets:
       - path: scaffold/templates
         suffix: .tmpl

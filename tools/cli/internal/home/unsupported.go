@@ -7,4 +7,4 @@ import (
 	"errors"
 )
 
-func execute(context.Context, request) (result, error) { return result{}, errors.New("HOME_HOST") }
+func execute(context.Context, request) (result, error) { return result{}, errors.New("RUNTIME_HOST") }

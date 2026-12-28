@@ -18,10 +18,10 @@ import (
 func TestLocalFrameworkRejectsUnreviewedReferences(t *testing.T) {
 	p := loadFixture(t)
 	p.Framework = &localFramework{Root: t.TempDir(), Mode: "auto", Backend: true}
-	wantCode(t, p.validateFramework(), "HOME_FRAMEWORK")
+	wantCode(t, p.validateFramework(), "RUNTIME_FRAMEWORK")
 	p.Framework.Mode = "local"
 	p.Components[backend].Build = []string{"true"}
-	wantCode(t, p.validateFramework(), "HOME_FRAMEWORK")
+	wantCode(t, p.validateFramework(), "RUNTIME_FRAMEWORK")
 	p.Components[backend].Build = nil
 	path := filepath.Join(p.root, "backend")
 	writeFixture(t, filepath.Join(path, "go.mod"), "module example.org/test\ngo 1.24.0\nreplace example.org/a => ../a\n")
@@ -60,7 +60,7 @@ func TestHomeStandaloneGoReadOnly(t *testing.T) {
 	writeFixture(t, filepath.Join(dir, "cmd/plugin/.env"), "PRIVATE=fixture")
 	writeFixture(t, filepath.Join(dir, "cmd/plugin/main.go"), "package main\nimport _ \"embed\"\n//go:embed .env\nvar secret string\nfunc main(){println(secret)}\n")
 	err = p.build(context.Background(), backend, token, func(*release, string) error { t.Fatal("private_embed"); return nil })
-	wantCode(t, err, "HOME_UNSAFE_FILE")
+	wantCode(t, err, "RUNTIME_UNSAFE_FILE")
 	requireAbsent(t, job.Path)
 }
 

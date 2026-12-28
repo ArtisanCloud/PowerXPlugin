@@ -9,12 +9,11 @@ import (
 	"os"
 	"os/exec"
 	"regexp"
+	"runtime"
 	"strings"
 	"syscall"
 	"time"
 )
-
-const Runner = "/data/workspace/X/XDocker/scripts/workstation-run.py"
 
 var ErrSchedule = errors.New("BUILD_SCHEDULE_INVALID")
 var keyPattern = regexp.MustCompile(`^[a-f0-9]{32}$`)
@@ -33,21 +32,43 @@ func inScope(id, groups string) bool {
 
 // Environment alone is not proof of admission. Never retry outside XDocker.
 func NeedsSchedule() (bool, error) {
-	if !onHome() {
-		return false, nil
-	}
-	id := os.Getenv("XDOCKER_JOB_ID")
-	data, err := os.ReadFile("/proc/self/cgroup")
+	w, err := settings()
 	if err != nil {
 		return false, err
 	}
-	if id == "" && !strings.Contains(string(data), "/xdockerwork.slice/xdjob-") {
-		return true, nil
+	var data []byte
+	if runtime.GOOS == "linux" {
+		data, err = os.ReadFile("/proc/self/cgroup")
+		if err != nil && (w.Scheduler == "xdocker" || os.Getenv("XDOCKER_JOB_ID") != "") {
+			return false, ErrSchedule
+		}
 	}
-	if !inScope(id, string(data)) {
+	if os.Getenv("PX_PLUGIN_SCHEDULED_CHILD") != "" && os.Getenv("XDOCKER_JOB_ID") == "" {
 		return false, ErrSchedule
 	}
-	return false, nil
+	return admission(w, os.Getenv("XDOCKER_JOB_ID"), string(data))
+}
+
+func admission(w workstation, id, groups string) (bool, error) {
+	if id != "" || strings.Contains(groups, "/xdockerwork.slice/xdjob-") {
+		if !inScope(id, groups) {
+			return false, ErrSchedule
+		}
+		return false, nil
+	}
+	if w.Scheduler == "none" {
+		return false, nil
+	}
+	if w.Scheduler != "xdocker" || validateRunner(w.Runner) != nil {
+		return false, ErrSchedule
+	}
+	return true, nil
+}
+
+// A worker must have been admitted even if local policy permits unscheduled builds.
+func Admitted() bool {
+	need, err := NeedsSchedule()
+	return err == nil && !need && os.Getenv("XDOCKER_JOB_ID") != ""
 }
 
 func Schedule(ctx context.Context, project, kind string, out io.Writer, args ...string) error {
@@ -59,8 +80,17 @@ func Schedule(ctx context.Context, project, kind string, out io.Writer, args ...
 	if err != nil {
 		return err
 	}
-	argv := []string{"-IB", Runner, "--project", project, "--kind", kind, "--source", "px-plugin", "--", exe}
+	w, err := settings()
+	if err != nil || w.Scheduler != "xdocker" || validateRunner(w.Runner) != nil {
+		return ErrSchedule
+	}
+	argv := []string{"-IB", w.Runner, "--project", project, "--kind", kind, "--source", "px-plugin"}
+	if w.State != "" {
+		argv = append(argv, "--state", w.State)
+	}
+	argv = append(argv, "--", exe)
 	cmd := exec.CommandContext(ctx, "python3", append(argv, args...)...)
+	cmd.Env = append(os.Environ(), "PX_PLUGIN_SCHEDULED_CHILD=1")
 	cmd.Stdout = out
 	cmd.Stderr = os.Stderr
 	// The runner execs systemd-run --scope and forwards TERM to its child.

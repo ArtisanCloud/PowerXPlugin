@@ -71,6 +71,9 @@ type DevOptions struct {
 
 // runDev is the entry point for the dev command
 func runDev(args []string) error {
+	if len(args) > 0 && args[0] == "runtime" {
+		return runRuntime(args[1:], false)
+	}
 	fs := flag.NewFlagSet("dev", flag.ExitOnError)
 	opts := &DevOptions{}
 

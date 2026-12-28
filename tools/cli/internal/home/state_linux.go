@@ -14,15 +14,17 @@ import (
 // durable before current changes. Current and previous remain the last known
 // good pair until both probes pass.
 type registration struct {
-	Proposed   string           `json:"proposed_profile_sha256,omitempty"`
-	Schema     int              `json:"schema"`
-	Plugin     string           `json:"plugin_id"`
-	Root       string           `json:"root"`
-	Host       string           `json:"host"`
-	Config     string           `json:"profile_sha256"`
-	Token      string           `json:"token"`
-	Guards     string           `json:"guard_sha256"`
-	Components map[string]*slot `json:"components"`
+	GuardVersion int              `json:"guard_version,omitempty"`
+	Target       string           `json:"target,omitempty"`
+	Proposed     string           `json:"proposed_profile_sha256,omitempty"`
+	Schema       int              `json:"schema"`
+	Plugin       string           `json:"plugin_id"`
+	Root         string           `json:"root"`
+	Host         string           `json:"host"`
+	Config       string           `json:"profile_sha256"`
+	Token        string           `json:"token"`
+	Guards       string           `json:"guard_sha256"`
+	Components   map[string]*slot `json:"components"`
 }
 
 type slot struct {
@@ -43,11 +45,11 @@ func privateDir(path string, create bool) error {
 	}
 	real, err := filepath.EvalSymlinks(path)
 	if err != nil || real != path {
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	f, e := os.Stat(path)
 	if e != nil || !f.IsDir() || f.Mode().Perm()&0077 != 0 || f.Sys().(*syscall.Stat_t).Uid != uint32(os.Geteuid()) {
-		return errors.New("HOME_STATE")
+		return errors.New("RUNTIME_STATE")
 	}
 	return nil
 }
@@ -55,7 +57,7 @@ func privateDir(path string, create bool) error {
 func (p *project) lock(create, read bool) (*os.File, error) {
 	if !create {
 		if _, err := os.Stat(p.state); errors.Is(err, os.ErrNotExist) {
-			return nil, errors.New("HOME_NOT_REGISTERED")
+			return nil, errors.New("RUNTIME_NOT_REGISTERED")
 		}
 	}
 	if e := privateDir(p.state, create); e != nil {
@@ -72,7 +74,7 @@ func (p *project) lock(create, read bool) (*os.File, error) {
 	}
 	if syscall.Flock(int(f.Fd()), mode|syscall.LOCK_NB) != nil {
 		f.Close()
-		return nil, errors.New("HOME_BUSY")
+		return nil, errors.New("RUNTIME_BUSY")
 	}
 	return f, nil
 }
@@ -126,33 +128,39 @@ func (p *project) read() (*registration, error) { return p.readRegistration(fals
 func (p *project) readRegistration(configuring bool) (*registration, error) {
 	file := filepath.Join(p.state, "registration.json")
 	if _, err := os.Lstat(file); errors.Is(err, os.ErrNotExist) {
-		return nil, errors.New("HOME_NOT_REGISTERED")
+		return nil, errors.New("RUNTIME_NOT_REGISTERED")
 	}
 	if !localFile(file) {
-		return nil, errors.New("HOME_STATE")
+		return nil, errors.New("RUNTIME_STATE")
 	}
 	data, e := os.ReadFile(file)
 	var st registration
-	if e != nil || json.Unmarshal(data, &st) != nil || st.Schema != 1 || !hashID.MatchString(st.Guards) || st.Plugin != p.id || st.Root != p.root || st.Host != p.Host || !hashID.MatchString(st.Token) || !hashID.MatchString(st.Config) || len(st.Components) != len(p.Components) {
-		return nil, errors.New("HOME_DRIFT")
+	if e != nil || json.Unmarshal(data, &st) != nil || st.Schema != 1 || (st.GuardVersion != 0 && st.GuardVersion != 2) || !hashID.MatchString(st.Guards) || !hashID.MatchString(st.Token) || !hashID.MatchString(st.Config) {
+		return nil, errors.New("RUNTIME_VALIDATION_FAILED")
+	}
+	if st.Target == "" {
+		st.Target = legacyTarget
+	}
+	if st.Target != p.target || st.Plugin != p.id || st.Root != p.root || st.Host != p.Host || len(st.Components) != len(p.Components) {
+		return nil, errors.New("RUNTIME_CONFIG_DRIFT")
 	}
 	if st.Proposed != "" && (!configuring || !hashID.MatchString(st.Proposed)) {
-		return nil, errors.New("HOME_CONFIG_PENDING")
+		return nil, errors.New("RUNTIME_CONFIG_PENDING")
 	}
 	if st.Config != p.configSHA && (!configuring || st.Proposed != p.configSHA) {
-		return nil, errors.New("HOME_DRIFT")
+		return nil, errors.New("RUNTIME_CONFIG_DRIFT")
 	}
 	for name := range p.Components {
 		s := st.Components[name]
 		if s == nil || !hashID.MatchString(s.Private) || !strings.HasPrefix(s.Image, "sha256:") || !hashID.MatchString(strings.TrimPrefix(s.Image, "sha256:")) || (s.Container != "" && !hashID.MatchString(s.Container)) || (s.Current != nil && s.Container == "") || (s.Previous != nil && s.Current == nil) {
-			return nil, errors.New("HOME_STATE")
+			return nil, errors.New("RUNTIME_STATE")
 		}
 		if s.Pending != nil && s.Current != nil && s.Current.SHA == s.Pending.SHA {
-			return nil, errors.New("HOME_STATE")
+			return nil, errors.New("RUNTIME_STATE")
 		}
 		for _, rel := range []*release{s.Current, s.Previous, s.Pending, s.Retired} {
 			if rel != nil && (!hashID.MatchString(rel.SHA) || !hashID.MatchString(rel.Source) || rel.Version == "") {
-				return nil, errors.New("HOME_STATE")
+				return nil, errors.New("RUNTIME_STATE")
 			}
 		}
 	}
@@ -176,7 +184,7 @@ func (p *project) link(name string, rel *release) error {
 		temp := filepath.Join(dir, ".next")
 		if fi, e := os.Lstat(temp); e == nil {
 			if fi.Mode()&os.ModeSymlink == 0 {
-				return errors.New("HOME_STATE")
+				return errors.New("RUNTIME_STATE")
 			}
 			if e = os.Remove(temp); e != nil {
 				return e
@@ -198,21 +206,21 @@ func (p *project) verify(name string, rel *release, current bool) error {
 		return e
 	}
 	if rel == nil {
-		return errors.New("HOME_NO_ROLLBACK")
+		return errors.New("RUNTIME_NO_ROLLBACK")
 	}
 	if current {
 		target, err := os.Readlink(filepath.Join(p.mount(name), "current"))
 		if err != nil || target != "versions/"+rel.SHA {
-			return errors.New("HOME_DRIFT")
+			return errors.New("RUNTIME_CONFIG_DRIFT")
 		}
 	}
 	path := p.versionPath(name, rel)
 	if e := privateDir(path, false); e != nil {
-		return errors.New("HOME_INTEGRITY")
+		return errors.New("RUNTIME_INTEGRITY")
 	}
 	id, _, e := treeDigest(path)
 	if e != nil || id != rel.SHA {
-		return errors.New("HOME_INTEGRITY")
+		return errors.New("RUNTIME_INTEGRITY")
 	}
 	return nil
 }
@@ -227,7 +235,7 @@ func (p *project) cleanup(name string, st *registration) error {
 	}
 	for _, rel := range []*release{s.Current, s.Previous, s.Pending} {
 		if rel != nil && old.SHA == rel.SHA {
-			return errors.New("HOME_STATE")
+			return errors.New("RUNTIME_STATE")
 		}
 	}
 	path := p.versionPath(name, old)

@@ -51,7 +51,7 @@ func (p *project) check(ctx context.Context, name string, st *registration, r *r
 		}
 		if !info.State.Running {
 			r.PID = 0
-			return errors.New("HOME_STOPPED")
+			return errors.New("RUNTIME_STOPPED")
 		}
 		r.PID = info.State.PID
 		r.StartedAt = info.State.StartedAt
@@ -61,16 +61,16 @@ func (p *project) check(ctx context.Context, name string, st *registration, r *r
 			// A port alone cannot identify a service that exited during the probes.
 			after, e := p.inspect(ctx, name, st)
 			if e != nil || !after.State.Running || after.State.StartedAt != r.StartedAt {
-				return errors.New("HOME_STOPPED")
+				return errors.New("RUNTIME_STOPPED")
 			}
 			return nil
 		}
 		if !wait {
-			return errors.New("HOME_PROBE")
+			return errors.New("RUNTIME_PROBE")
 		}
 		select {
 		case <-ctx.Done():
-			return errors.New("HOME_PROBE")
+			return errors.New("RUNTIME_PROBE")
 		case <-time.After(500 * time.Millisecond):
 		}
 	}

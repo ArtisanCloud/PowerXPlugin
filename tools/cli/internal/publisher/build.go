@@ -5,6 +5,7 @@ import (
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
+	"errors"
 	"io"
 	"os"
 	"os/exec"
@@ -235,6 +236,19 @@ func (e *Engine) recoverBuilds() error {
 		return err
 	}
 	defer release()
+	return e.recoverLocked(false)
+}
+
+// The scheduled worker may outlive its parent. Hold both locks during recovery.
+func (e *Engine) recoverLocked(starting bool) error {
+	unlock, err := e.state.lockFile("worker.lock")
+	if err != nil {
+		if AsError(err).Code == Conflict && !starting {
+			return nil
+		}
+		return failure(BuildBusy, err)
+	}
+	defer unlock()
 	page, err := e.ListBuilds(1, MaxPageSize)
 	if err != nil {
 		return err
@@ -290,6 +304,10 @@ func (e *Engine) StartBuildWithExecutor(ctx context.Context, planID, executor st
 		}
 		return Build{}, err
 	}
+	if err = e.recoverLocked(true); err != nil {
+		release()
+		return Build{}, err
+	}
 	b := Build{Schema: BuildSchema, BuildID: uuid.NewString(), ReleasePlanID: p.ReleasePlanID, PluginID: p.PluginID, Version: p.Version, Target: p.Target, Executor: executor, Stage: "queued", CreatedAt: time.Now().UTC()}
 	if err = e.saveBuild(&b, false); err != nil {
 		release()
@@ -297,7 +315,7 @@ func (e *Engine) StartBuildWithExecutor(ctx context.Context, planID, executor st
 	}
 	result := b
 	worker := b
-	jobCtx, cancel := context.WithTimeout(ctx, BuildTimeout)
+	jobCtx, cancel := context.WithCancel(ctx)
 	job := &buildJob{cancel: cancel, done: make(chan struct{})}
 	e.jobs[b.BuildID] = job
 	e.wg.Add(1)
@@ -307,13 +325,13 @@ func (e *Engine) StartBuildWithExecutor(ctx context.Context, planID, executor st
 		defer cancel()
 		defer release()
 		b := worker
-		err := e.executeBuild(jobCtx, &b, p)
+		err := e.dispatch(jobCtx, &b, p)
 		if err != nil {
 			b.Artifact = nil
 			b.PID = 0
 			b.Stage = "failed"
 			b.Error = AsError(err)
-			if jobCtx.Err() != nil {
+			if jobCtx.Err() != nil || errors.Is(err, context.DeadlineExceeded) {
 				b.Stage = "cancelled"
 				b.Error = failure(BuildCancelled, nil)
 			}

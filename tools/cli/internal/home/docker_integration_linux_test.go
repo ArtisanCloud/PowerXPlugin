@@ -125,7 +125,7 @@ http.createServer((q,r)=>r.end(q.url==='/version'?%q:'ok')).listen(Number(proces
 	if run("", "init").Message == "" {
 		t.Fatal("draft")
 	}
-	run("HOME_DATA_CHANGE", "init")
+	run("RUNTIME_MIGRATION_REVIEW_REQUIRED", "init")
 	profile := fmt.Sprintf(`version: 1
 host: %s
 startup: code-only
@@ -188,10 +188,10 @@ components:
 	if s := run("", "status").Components[backend]; s.Status != "registered" || s.Container != "" {
 		t.Fatal(s)
 	}
-	run("HOME_NOT_STARTED", "update", admin)
+	run("RUNTIME_NOT_STARTED", "update", admin)
 	nodeService("unhealthy")
-	run("HOME_CREATE_REQUIRED", "start", admin)
-	run("HOME_START_FAILED", "start", admin, "--create")
+	run("RUNTIME_CREATE_REQUIRED", "start", admin)
+	run("RUNTIME_START_FAILED", "start", admin, "--create")
 	nodeService("ready-front1")
 	first := run("", "start", "--create").Components
 	if len(first) != 2 || !first[backend].Readback || !first[admin].Readback {
@@ -200,7 +200,7 @@ components:
 	if s := run("", "start").Components[backend]; s.StartedAt != first[backend].StartedAt || s.Restarted {
 		t.Fatal(s)
 	}
-	run("HOME_NO_ROLLBACK", "rollback", backend)
+	run("RUNTIME_NO_ROLLBACK", "rollback", backend)
 	if s := run("", "update", backend).Components[backend]; s.Status != "unchanged" || s.Restarted {
 		t.Fatal(s)
 	}
@@ -221,13 +221,13 @@ components:
 		t.Fatal(s)
 	}
 	write("backend/cmd/plugin/main.go", "invalid")
-	run("HOME_BUILD", "update", backend)
+	run("RUNTIME_BUILD", "update", backend)
 	if s := run("", "status", backend).Components[backend]; s.StartedAt != b.StartedAt {
 		t.Fatal(s)
 	}
 	goService("wrong")
-	restored := run("HOME_RESTORED", "update", backend).Components[backend]
-	if !restored.Recovered || !restored.Readback || restored.Current.SHA != b.Current.SHA || restored.Cause != "HOME_PROBE" || !probe(ctx, bp, "/version", "ready-b") {
+	restored := run("RUNTIME_RESTORED", "update", backend).Components[backend]
+	if !restored.Recovered || !restored.Readback || restored.Current.SHA != b.Current.SHA || restored.Cause != "RUNTIME_PROBE" || !probe(ctx, bp, "/version", "ready-b") {
 		t.Fatal(restored)
 	}
 	run("", "rollback", backend)
@@ -244,7 +244,7 @@ components:
 		t.Fatal(entries, err)
 	}
 	write("backend/internal/migrations/001.sql", "-- 2")
-	run("HOME_DATA_CHANGE", "update", backend)
+	run("RUNTIME_MIGRATION_REVIEW_REQUIRED", "update", backend)
 	write("backend/internal/migrations/001.sql", "-- 1")
 	// Simulate a process killed after the atomic symlink switch.
 	state, e := p.read()
@@ -256,8 +256,8 @@ components:
 	if p.save(state) != nil || p.link(backend, slot.Pending) != nil {
 		t.Fatal("journal")
 	}
-	run("HOME_PENDING", "status", backend)
-	run("HOME_RESTORED", "start", backend)
+	run("RUNTIME_PENDING", "status", backend)
+	run("RUNTIME_RESTORED", "start", backend)
 	if !probe(ctx, bp, "/version", "ready-c") {
 		t.Fatal("recovery")
 	}

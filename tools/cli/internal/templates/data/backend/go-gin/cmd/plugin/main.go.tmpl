@@ -138,6 +138,18 @@ func flushStartupLogs(logs []startupLog) {
 	}
 }
 
+func newDelegatedIdentityClient(gateway *config.GatewayConfig, tokens fwiamdelegated.TokenProvider) (*fwiamdelegated.CoreClient, error) {
+	cfg := fwiamdelegated.CoreClientConfig{
+		BaseURL: gateway.BaseURL, APIPrefix: gateway.APIPrefix,
+		PluginID: app.PluginID, Timeout: gateway.Timeout,
+	}
+	if strings.EqualFold(strings.TrimSpace(gateway.AuthScheme), "apikey") {
+		return fwiamdelegated.NewCoreClientWithAPIKey(cfg, gateway.APIKey)
+	}
+	cfg.Tokens = tokens
+	return fwiamdelegated.NewRuntimeIdentityClient(cfg)
+}
+
 func main() {
 	startupStartedAt := time.Now()
 	rootCtx := context.Background()
@@ -517,14 +529,8 @@ func main() {
 		if authClient == nil {
 			logger.Fatal("IAM_ADAPTER_NOT_BOUND")
 		}
-		identityConfig := fwiamdelegated.CoreClientConfig{BaseURL: cfg.Gateway.BaseURL, PluginID: app.PluginID}
-		var identityClient *fwiamdelegated.CoreClient
-		if strings.EqualFold(strings.TrimSpace(cfg.Gateway.AuthScheme), "apikey") {
-			identityClient, err = fwiamdelegated.NewCoreClientWithAPIKey(identityConfig, cfg.Gateway.APIKey)
-		} else {
-			identityConfig.Tokens = fwiamdelegated.TokenProviderFunc(grpcclient.NewPowerXSTSTokenProvider(pxc).TokenFunc())
-			identityClient, err = fwiamdelegated.NewCoreClient(identityConfig)
-		}
+		sts := grpcclient.NewPowerXSTSTokenProvider(pxc)
+		identityClient, err := newDelegatedIdentityClient(cfg.Gateway, fwiamdelegated.TokenProviderFunc(sts.RuntimeToken))
 		if err != nil {
 			logger.WithError(err).Fatal("IAM_ADAPTER_NOT_BOUND")
 		}

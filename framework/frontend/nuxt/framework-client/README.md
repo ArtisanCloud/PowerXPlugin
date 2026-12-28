@@ -1,6 +1,6 @@
 # PowerX Plugin Framework Client
 
-PowerX iframe bridge v2 client, version `0.0.13`. This version adds the typed business regression client, event validation and public regression types used by the admin layer. It retains structured authentication error classification, verified host-session handling, Router navigation, and WS/SSE session binding. Go service authentication is provided by the separately versioned backend Framework.
+PowerX iframe bridge v2 client, version `0.0.16`. This release adds managed topic subscriptions, coordinated grant renewal, protected host WebSocket URLs and recovery after the server acknowledges resubscription. Pair it with Admin `0.0.15`. Delegated Go plugins can opt into session-bound connections with Framework `v0.0.32` and `IdentityLifecycle.OpenSession`.
 
 ## Embedded authentication
 
@@ -43,3 +43,65 @@ Do not require the iframe consumer outside PowerX. Continue using the plugin's o
 Copied authentication code in other plugins must be updated with the package; upgrading the dependency alone is insufficient. See the repository's `docs/contracts/plugin-session-bridge-v2.md` and `docs/guides/features/plugin-session-bridge-v2/guide.md` for Skeleton wiring and acceptance steps.
 
 Contract tests use the Core injection script as a Node VM fixture and actual Vue Router memory history. These are not live browser acceptance. Real login, first refresh, multiple tabs, WS, images/downloads and browser history must be validated with the paired Core/plugin builds before declaring the integration accepted.
+
+## Managed WS Bus subscriptions
+
+Create a single client per plugin application. In Nuxt use the generated
+`useRealtimeSubscription(() => sessionTopics.value, callbacks)` from setup.
+It shares the client, observes identity and releases the lease on scope disposal.
+For a custom adapter, supply the existing authenticated PowerX API client.
+
+```ts
+const realtime = createRealtimeClient({
+  pluginId, tenantUuid, memberUuid, token, insidePowerX, apiBaseURL,
+  apiClient: useApiClient().client,
+  minGrantIntervalMs: 300, debounceMs: 150,
+})
+const subscription = realtime.subscribe({
+  topics: sessionTopics,
+  onEvent: handleSessionEvent,
+  async onRecovered(signal) {
+    const data = await readSessionSnapshot({ signal })
+    if (!signal.aborted) replaceSessionSnapshot(data)
+  },
+  onPermissionDenied: showPermissionError,
+  onError: showRealtimeError,
+})
+onBeforeUnmount(() => subscription.dispose())
+```
+
+In standalone mode the default WebSocket route is `/api/ws`. Set wsPath
+only for an explicit standalone endpoint. In embedded mode the SDK derives
+`/_p/<pluginId>/api/v1/ws` from the protected plugin API base. A missing
+base uses the standard plugin path. A supplied Core base or a different
+plugin is rejected before requesting a grant. An absolute API base selects
+the origin, or use hostBaseURL for a relative base. wsBaseURL can override
+the WS origin only. Use trusted deployment settings. Legacy buildURL
+callbacks must target the protected path. The host session owns identity.
+
+Use a ready host session in embedded mode. In standalone mode call
+`setContext({tenantUuid, memberUuid, token, sessionId})` when the login changes.
+The previous subscriptions are cancelled. Clear the view and declare the new
+identity's topics. Call `close()` when the application exits. Do not reuse a
+closed client. Outgoing tenant UUIDs are assertions only. The server remains
+authoritative. An injected API adapter must honor AbortSignal, preserve HTTP
+status and Retry-After, and leave transport retries disabled. Without it the
+SDK uses fetch and reports 401 via onSessionError.
+
+The SDK coalesces grants on POST /admin/runtime/ws-bus/grant relative to
+apiBaseURL. Defaults are debounceMs 150, minGrantIntervalMs 300,
+maxGrantRetries 3, retryBaseMs 500, maxRetryDelayMs 30000, ackTimeoutMs 10000,
+reconnectIntervalMs 1000 and maxReconnectAttempts 8. A longer Retry-After stops
+the retry loop and keeps the shared cooldown. Web Locks and localStorage share
+the next allowed timestamp per origin/plugin/tenant/member. Without them the
+limiter operates within the tab. Each tab still needs its own grant and socket.
+Only explicitly subscribed topics are dispatched. A local no-expiry grant
+lasts for the active subscription only. Delegated grants require expires_at.
+
+onConnected reports the open transport. onSubscribed waits for all requested
+topics. After onDisconnected the client reauthorizes and resubscribes.
+onRecoveryRequired and onRecovered both run after the new ACKs. Choose one
+for the snapshot read. The signal aborts on disconnect or disposal. The SDK
+does not poll business APIs or replay history. A terminal error ends the lease.
+On 403 wait for an explicit permission change before subscribing again.
+The existing connectWS/createWSBus and SSE APIs remain available.

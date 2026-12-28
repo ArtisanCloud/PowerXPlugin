@@ -5,7 +5,10 @@ import (
 	"fmt"
 	"strings"
 
+	iamerrors "github.com/ArtisanCloud/PowerXPlugin/framework/backend/go/iam/errors"
 	"github.com/ArtisanCloud/PowerXPlugin/framework/backend/go/runtime/hostapi"
+	"google.golang.org/grpc/codes"
+	"google.golang.org/grpc/status"
 )
 
 type PowerXSTSTokenProvider struct {
@@ -26,6 +29,26 @@ func (p *PowerXSTSTokenProvider) Token(ctx context.Context) (string, error) {
 	}
 	token, _, err := p.Client.ExchangeSTS(ctx)
 	return strings.TrimSpace(token), err
+}
+
+// RuntimeToken only accepts STS issued to the host-managed process. A static
+// capability token cannot authenticate a request or WS credential exchange.
+func (p *PowerXSTSTokenProvider) RuntimeToken(ctx context.Context) (string, error) {
+	if p == nil || p.Client == nil || p.Client.tm == nil {
+		return "", iamerrors.New(iamerrors.CodeAdapterNotBound, iamerrors.CodeAdapterNotBound)
+	}
+	token, err := p.Client.tm.GetToken(ctx)
+	if err == nil {
+		return token, nil
+	}
+	code := iamerrors.CodeContextUnavailable
+	switch status.Code(err) {
+	case codes.Unauthenticated:
+		code = iamerrors.CodeServiceCredentialInvalid
+	case codes.PermissionDenied:
+		code = "IAM_CONTEXT_SERVICE_FORBIDDEN"
+	}
+	return "", iamerrors.New(code, code)
 }
 
 func (p *PowerXSTSTokenProvider) InvalidateToken() {

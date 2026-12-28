@@ -74,6 +74,8 @@ export type {
   PluginSSEStreamEvent,
   PluginSSEStreamOptions,
 } from "./sse";
+export type { RealtimeSubscription, RealtimeSubscriptionRequest, RealtimeSubscriptionOptions } from "./ws-subscriptions";
+export type { RealtimeGrantOptions } from "./ws-grant";
 export { createRealtimeClient } from "./realtime";
 export type {
   RealtimeClient,

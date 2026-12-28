@@ -63,6 +63,9 @@ Go 1.24+, TypeScript 5.x (Nuxt 4.2): Follow standard conventions
 - QA/发布同学在具备 Dev API 凭证时，请使用迁移文档中的命令验证 `px-plugin capabilities submit/quota`，以覆盖新的 manifest 路径。
 
 <!-- MANUAL ADDITIONS START -->
+
+**实时消息**　新页面使用 `useRealtimeSubscription` 或共享的 `createRealtimeClient().subscribe` 声明主题。禁止页面自行申请 ws-bus grant、维护重连计时器或定时轮询。卸载必须释放订阅，身份改变必须清理旧业务数据。恢复读取放在服务端确认全部所需主题后的 `onRecovered`，响应写回前检查 signal.aborted。禁止跨标签页共享凭据或业务内容。旧的低层接口仅供存量插件迁移。
+
 Always respond in Chinese-simplified
 
 默认在用户当前 Git 分支上进行调整。未经用户明确允许，不得新建、切换或拆分分支，也不得通过 git worktree 等方式另建工作分支。确需调整分支时，必须先说明原因、目标分支和影响，并等待用户明确同意后再执行。

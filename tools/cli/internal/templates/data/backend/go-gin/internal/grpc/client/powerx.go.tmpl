@@ -6,7 +6,6 @@ import (
 	"crypto/x509"
 	"encoding/json"
 	"fmt"
-	"log"
 	"os"
 	"strconv"
 	"strings"
@@ -16,9 +15,11 @@ import (
 	"{{ .BackendModulePath }}/internal/logger"
 
 	"google.golang.org/grpc"
+	"google.golang.org/grpc/codes"
 	"google.golang.org/grpc/credentials"
 	"google.golang.org/grpc/credentials/insecure"
 	"google.golang.org/grpc/metadata"
+	"google.golang.org/grpc/status"
 
 	v1alpha "google.golang.org/grpc/reflection/grpc_reflection_v1alpha"
 	protojson "google.golang.org/protobuf/encoding/protojson"
@@ -127,31 +128,25 @@ func NewPowerXServiceClient(ctx context.Context, c *cfgpkg.GRPCUpstream) (*Power
 			if err != nil {
 				return nil, err
 			}
-			if resp == nil {
-				return nil, fmt.Errorf("empty response from STS Exchange: %s", stsExchangeMetaSummary(resp))
+			// Preserve authentication and authorization failures without forwarding
+			// upstream messages, which may contain sensitive request data.
+			switch resp.GetMeta().GetCode() {
+			case 0, 200:
+			case 401:
+				return nil, status.Error(codes.Unauthenticated, "STS_CREDENTIAL_INVALID")
+			case 403:
+				return nil, status.Error(codes.PermissionDenied, "STS_CREDENTIAL_FORBIDDEN")
+			default:
+				return nil, status.Error(codes.Unavailable, "STS_EXCHANGE_UNAVAILABLE")
 			}
-			if meta := resp.GetMeta(); meta != nil && meta.GetCode() != 0 && meta.GetCode() != 200 {
-				return nil, fmt.Errorf("STS Exchange failed: code=%d message=%s request_id=%s", meta.GetCode(), meta.GetMessage(), meta.GetRequestId())
-			}
-			if resp.Data == nil {
-				return nil, fmt.Errorf("empty response from STS Exchange: %s", stsExchangeMetaSummary(resp))
+			if resp.GetData() == nil {
+				return nil, status.Error(codes.Unavailable, "STS_RESPONSE_INVALID")
 			}
 			return &STSExchangeResponse{AccessToken: resp.Data.GetAccessToken(), ExpiresIn: int32(resp.Data.GetExpiresIn())}, nil
 		})
 	}
 
 	return p, nil
-}
-
-func stsExchangeMetaSummary(resp *stsv1.ExchangeResponse) string {
-	if resp == nil {
-		return "response is nil"
-	}
-	meta := resp.GetMeta()
-	if meta == nil {
-		return "meta is nil"
-	}
-	return fmt.Sprintf("code=%d message=%s request_id=%s", meta.GetCode(), meta.GetMessage(), meta.GetRequestId())
 }
 
 // ensureConn: 若未连接或不可用，尝试拨号（短超时）。
@@ -245,12 +240,6 @@ func (p *PowerXServiceClient) Outgoing(ctx context.Context) context.Context {
 		}
 	}
 	if bearer != "" {
-		head := bearer
-		if len(head) > 40 {
-			head = bearer[:40]
-		}
-		// 临时调试
-		log.Printf("[PLUGIN-GATE-TOKEN] upstream=%s token.head=%s...", p.cfg.Address, head)
 		md.Set("authorization", "Bearer "+bearer)
 	}
 

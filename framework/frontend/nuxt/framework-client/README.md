@@ -1,6 +1,6 @@
 # PowerX Plugin Framework Client
 
-PowerX iframe bridge v2 client, version `0.0.13`. This version adds the typed business regression client, event validation and public regression types used by the admin layer. It retains structured authentication error classification, verified host-session handling, Router navigation, and WS/SSE session binding. Go service authentication is provided by the separately versioned backend Framework.
+PowerX iframe bridge v2 client, version `0.0.16`. This release adds managed topic subscriptions, coordinated grant renewal, protected host WebSocket URLs and recovery after the server acknowledges resubscription. Pair it with Admin `0.0.15`. Delegated Go plugins can opt into session-bound connections with Framework `v0.0.32` and `IdentityLifecycle.OpenSession`.
 
 ## Embedded authentication
 

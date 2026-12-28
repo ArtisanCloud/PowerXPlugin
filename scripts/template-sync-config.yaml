@@ -197,6 +197,7 @@ mappings:
     source: skeleton/backend/go-gin
     prune:
       - "**/*_test.go.tmpl"
+      - "internal/services/event_bridge/{consumer,emitter,idempotency,local_emitter,taskbus_emitter,taskbus_stub}.go.tmpl"
       - "bin/**"
       - "**/.DS_Store"
       - "**/*.log"

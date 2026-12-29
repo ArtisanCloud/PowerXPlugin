@@ -4,7 +4,7 @@
 
 ## 从固定 Home 配置升级
 
-使用 CLI `v1.0.7`。通过管理端 Publisher 构建的项目在 web-admin 目录运行 `npm install --save-exact @artisan-cloud/plugin-framework-admin@0.0.16 @artisan-cloud/plugin-framework-client@0.0.16`，核对依赖树并提交锁文件。保留原有 Go Framework `v0.0.32`。升级工具不会迁移实例或切换工作站。
+使用 CLI `v1.0.8`。通过管理端 Publisher 构建的项目在 web-admin 目录运行 `npm install --save-exact @artisan-cloud/plugin-framework-admin@0.0.16 @artisan-cloud/plugin-framework-client@0.0.16`，核对依赖树并提交锁文件。保留原有 Go Framework `v0.0.32`。升级工具不会迁移实例或切换工作站。
 
 已登记的 Home 实例先对照 `px-plugin home status` 与 `px-plugin dev runtime --target home status` 的结果。保留原配置、登记和回退版本。其他工作站先由维护者核对调度策略与已有入口。目标名不会发起 SSH 连接。遇到问题时停止切换，保留现场，恢复升级前工具和依赖锁文件，避免直接用旧工具操作新增目标。
 
@@ -59,7 +59,7 @@ migration_sources:
 
 ### 复核并确认已登记实例的迁移基准
 
-此命令在 CLI v1.0.7 之后新增。先用 `px-plugin version` 和 `px-plugin dev runtime --help` 确认工具支持 `migration`。在原主机、原账号和插件根目录选择已登记的目标。以下使用 `home`，省略目标会选择 `default`。
+CLI `v1.0.8` 新增此命令。先用 `px-plugin version` 和 `px-plugin dev runtime --help` 确认工具支持 `migration`。在原主机、原账号和插件根目录选择已登记的目标。以下使用 `home`，省略目标会选择 `default`。
 
 1. 运行 `px-plugin dev runtime --target home migration --check`。只读输出包含插件、目标、配置路径以及 `migration` 对象。核对 `current_guard_sha256`、`next_guard_sha256`、`manifest_sections` 和 `files`。后两项是当前纳入校验的清单字段和文件，旧登记只保存总摘要。请用原审核提交对照源码，检查新增、修改和删除。若 `changed` 为 `false`，无需确认。
 2. 应用负责人审核实际数据库变更、备份、执行结果和版本回退兼容性。按应用流程另行完成必要的数据库操作。保留复核输出与审核记录。确认启动仍满足 `startup: code-only`。CLI 不连接数据库，无法证明迁移已经执行。恢复代码版本也不会恢复数据库。

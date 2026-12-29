@@ -6,6 +6,7 @@ import (
 	"fmt"
 	"os"
 	"path/filepath"
+	"reflect"
 	"strings"
 	"testing"
 )
@@ -185,6 +186,26 @@ func switchTransaction(t *testing.T, target string) {
 	if e := p.load(); e != nil {
 		t.Fatal(e)
 	}
+	// Review an actual migration with a live mock container and rollback slot.
+	p.docker = fake
+	writeFixture(t, filepath.Join(p.root, "backend/migrations/001.sql"), "v1")
+	run("RUNTIME_MIGRATION_REVIEW_REQUIRED", "status")
+	beforeReview, err := p.read()
+	if err != nil {
+		t.Fatal(err)
+	}
+	review := reviewRun(t, p, "", "--check")
+	info.Config.Labels[p.labelPrefix()+"token"] = "other"
+	reviewRun(t, p, "RUNTIME_OWNERSHIP", "--apply", "--confirm", review.Review)
+	info.Config.Labels[p.labelPrefix()+"token"] = beforeReview.Token
+	reviewRun(t, p, "", "--apply", "--confirm", review.Review)
+	afterReview, err := p.read()
+	beforeReview.Guards = review.Next
+	if err != nil || !reflect.DeepEqual(beforeReview, afterReview) || live != "b" ||
+		restarts != 1 || created != 2 || removed != 1 || info.ID != id {
+		t.Fatal(err, created, removed, restarts)
+	}
+	run("", "status")
 	source("bad")
 	fail := run("RUNTIME_RESTORED", "update", "backend")
 	if live != "b" || fail.Cause != "RUNTIME_STOPPED" || !fail.Recovered || fail.Pending != nil || restarts != 2 {

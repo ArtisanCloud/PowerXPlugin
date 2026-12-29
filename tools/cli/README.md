@@ -37,6 +37,8 @@ px-plugin --version
 
 `status` 和 `start` 省略组件时依次处理全部已配置组件。组件逐个验证，前一个成功后不会因为后一个失败就恢复前一个。多组件项目回退须指明组件。所有变更按插件互斥，`RUNTIME_BUSY` 时先等待正在执行的操作结束。
 
+发生真实迁移变更时，先用 `"$cli" dev runtime --target office migration --check` 核对原登记。按[迁移复核流程](../../docs/ops/dev-runtime.md#复核并确认已登记实例的迁移基准)完成数据库审核后，再用 `migration --apply --confirm <review_sha256>` 更新该目标的基准。命令不会执行迁移、重新登记或切换实例。
+
 ### 首次接入
 
 须先确认项目访问入口、管理者和授权。现有原生、Compose、XDocker 或 Core 管理的服务沿用原有入口。此工具没有接管、迁移、安装或整栈重启操作。不要在已有实例旁新起同一项目。进入已获准接入的独立开发项目，执行 `"$cli" dev runtime --target office init`。缺少配置时仅生成 `deploy/office.yaml` 草稿，不会启动服务。草稿根据 `plugin.yaml` 的进程声明选择组件。

@@ -83,6 +83,9 @@ func (p *project) apply(ctx context.Context, req request, res result) (result, e
 		return res, e
 	}
 	defer lock.Close()
+	if req.action == "migration" {
+		return p.reviewMigration(ctx, req, res)
+	}
 	state, e := p.readRegistration(req.action == "configure")
 	fresh := init && e != nil && e.Error() == "RUNTIME_NOT_REGISTERED"
 	if e != nil && !fresh {

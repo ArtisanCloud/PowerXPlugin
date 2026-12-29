@@ -184,6 +184,11 @@ const (
 
 func (p *project) guards() (string, error) { return p.guardDigest(runtimeInputs) }
 func (p *project) guardDigest(mode guardMode) (string, error) {
+	return p.scanGuard(mode, nil)
+}
+
+// Collect review paths in the same traversal that computes the existing v2 guard.
+func (p *project) scanGuard(mode guardMode, review *migrationReview) (string, error) {
 	h := sha256.New()
 	file := filepath.Join(p.root, "plugin.yaml")
 	if !localFile(file) {
@@ -203,6 +208,9 @@ func (p *project) guardDigest(mode guardMode) (string, error) {
 			return "", err
 		}
 		h.Write(item)
+		if review != nil && manifest[key].Kind != 0 {
+			review.Sections = append(review.Sections, key)
+		}
 	}
 	paths, err := p.migrationPaths(manifest)
 	if err != nil {
@@ -231,6 +239,9 @@ func (p *project) guardDigest(mode guardMode) (string, error) {
 		info, err := d.Info()
 		if err != nil {
 			return err
+		}
+		if review != nil {
+			review.Files = append(review.Files, filepath.ToSlash(rel))
 		}
 		return hashFile(h, p.root, path, info)
 	})

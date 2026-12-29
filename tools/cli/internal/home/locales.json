@@ -11,7 +11,7 @@
     "config_applied": "已保存 Framework 选择，更新相应组件后生效。",
     "RUNTIME_FRAMEWORK": "无法核实本地 Framework。请检查登记目录、模块、前端包和构建方式。",
     "summary": "管理指定目标的独立插件开发容器",
-    "help": "使用 --target <名称> 选择目标，默认 default。\n在目标主机的独立插件根目录运行，或追加 --entry <目录>。\npx-plugin dev runtime init                         生成待审核的 deploy/<target>.yaml 或登记已审核的配置\npx-plugin dev runtime status [backend|web-admin]  核对容器、只读挂载、版本与探测\npx-plugin dev runtime start [backend|web-admin]   启动已登记的现有容器，已在运行则仅验证\n首次创建须单独获准后给 start 追加 --create\npx-plugin dev runtime update backend|web-admin    隔离构建并切换一个组件\npx-plugin dev runtime rollback [backend|web-admin] 恢复上个可用版本，多组件时须指定组件\n仅适用于获准的 Linux 开发实例，不接管现有服务。\n  px-plugin dev runtime configure --check|--apply --file deploy/candidate.yaml\npx-plugin dev runtime sync backend|web-admin      在调度任务外重试版本上报，不切换服务",
+    "help": "使用 --target <名称> 选择目标，默认 default。\n在目标主机的独立插件根目录运行，或追加 --entry <目录>。\npx-plugin dev runtime init                         生成待审核的 deploy/<target>.yaml 或登记已审核的配置\npx-plugin dev runtime status [backend|web-admin]  核对容器、只读挂载、版本与探测\npx-plugin dev runtime start [backend|web-admin]   启动已登记的现有容器，已在运行则仅验证\n首次创建须单独获准后给 start 追加 --create\npx-plugin dev runtime update backend|web-admin    隔离构建并切换一个组件\npx-plugin dev runtime rollback [backend|web-admin] 恢复上个可用版本，多组件时须指定组件\n仅适用于获准的 Linux 开发实例，不接管现有服务。\n  px-plugin dev runtime configure --check|--apply --file deploy/candidate.yaml\npx-plugin dev runtime sync backend|web-admin      在调度任务外重试版本上报，不切换服务\npx-plugin dev runtime migration --check             只读复核已登记目标的迁移输入\npx-plugin dev runtime migration --apply --confirm <review_sha256>  审核后仅更新迁移基准，不执行迁移",
     "review": "已生成 deploy/<target>.yaml，尚未登记或启动。核对主机、镜像、端口、只读验收路径和启动数据影响。确认仅更新代码后填写 startup: code-only，再执行 px-plugin dev runtime --target <target> init。",
     "registered": "已登记，尚未启动。",
     "RUNTIME_USAGE": "请使用 px-plugin dev runtime --help 查看用法。",
@@ -20,7 +20,7 @@
     "RUNTIME_MANIFEST": "请核对 plugin.yaml 中的插件标识、版本、组件入口和当前环境的身份设置。",
     "RUNTIME_STATE": "登记目录或版本记录异常。请检查路径、所有者、私有权限和文件完整性。",
     "RUNTIME_CONFIG_INVALID": "请按文档检查 deploy/<target>.yaml，健康检查和业务验收必须使用两个不同的本地路径。",
-    "RUNTIME_MIGRATION_REVIEW_REQUIRED": "尚未确认仅更新代码，或迁移与初始化资料已改变。请单独评审数据影响和恢复方案。",
+    "RUNTIME_MIGRATION_REVIEW_REQUIRED": "请核对启动的数据影响和恢复方案。已登记且仅迁移输入变化时，先运行 px-plugin dev runtime --target <target> migration --check。",
     "RUNTIME_NOT_REGISTERED": "尚未登记。请在项目根目录执行 px-plugin dev runtime --target <target> init。",
     "RUNTIME_BUSY": "同一插件正在执行其他操作，请稍后重试。",
     "RUNTIME_CONFIG_DRIFT": "登记的源码目录、配置或当前版本指向已变更。请核对并恢复登记条件。",
@@ -46,7 +46,11 @@
     "RUNTIME_RESTORED": "本次切换未完成。已恢复原版本并重新验证通过。",
     "RUNTIME_CREATE_REQUIRED": "尚无已登记的容器。先核对并复用现有开发入口。明确获准新建时才可在 start 后加 --create。",
     "alias": "兼容入口，等同于 dev runtime --target home",
-    "RUNTIME_VALIDATION_FAILED": "无法校验登记或迁移来源。请检查文件格式、读取权限与链接。"
+    "RUNTIME_VALIDATION_FAILED": "无法校验登记或迁移来源。请检查文件格式、读取权限与链接。",
+    "migration_checked": "迁移基准有变化。请核对数据库影响和恢复方案，通过审核后使用本次 review_sha256 确认。尚未修改登记。",
+    "migration_unchanged": "迁移基准一致，无需确认。",
+    "migration_applied": "已更新原登记的迁移基准。未执行数据库迁移或切换服务。",
+    "RUNTIME_MIGRATION_REVIEW_STALE": "复核摘要不匹配或已失效。请重新运行 migration --check 并复核变更。"
   },
   "en": {
     "RUNTIME_COMPLETION_PENDING": "The workspace was removed but XDocker confirmation is pending. Check the original job and execution receipt. Do not remove it again.",
@@ -60,7 +64,7 @@
     "config_applied": "Framework selection saved. Update the selected components to use it.",
     "RUNTIME_FRAMEWORK": "Cannot verify the local Framework. Check the registered checkout, module, frontend packages and build command.",
     "summary": "Manage standalone plugin development containers by target",
-    "help": "Select a target with --target <name> (default: default).\nRun on the target host at the standalone plugin root or append --entry <directory>.\npx-plugin dev runtime init                         Create a draft deploy/<target>.yaml or register reviewed settings\npx-plugin dev runtime status [backend|web-admin]  Verify container, mounts, versions and probes\npx-plugin dev runtime start [backend|web-admin]   Start registered containers or verify running services\nAppend --create to start only when first creation is authorized.\npx-plugin dev runtime update backend|web-admin    Build and switch one component\npx-plugin dev runtime rollback [backend|web-admin] Restore a previous release. Select one component for multi-service projects.\nFor authorized Linux development instances only. Existing services are never adopted.\n  px-plugin dev runtime configure --check|--apply --file deploy/candidate.yaml\npx-plugin dev runtime sync backend|web-admin      Retry artifact reporting outside the scheduler without switching services",
+    "help": "Select a target with --target <name> (default: default).\nRun on the target host at the standalone plugin root or append --entry <directory>.\npx-plugin dev runtime init                         Create a draft deploy/<target>.yaml or register reviewed settings\npx-plugin dev runtime status [backend|web-admin]  Verify container, mounts, versions and probes\npx-plugin dev runtime start [backend|web-admin]   Start registered containers or verify running services\nAppend --create to start only when first creation is authorized.\npx-plugin dev runtime update backend|web-admin    Build and switch one component\npx-plugin dev runtime rollback [backend|web-admin] Restore a previous release. Select one component for multi-service projects.\nFor authorized Linux development instances only. Existing services are never adopted.\n  px-plugin dev runtime configure --check|--apply --file deploy/candidate.yaml\npx-plugin dev runtime sync backend|web-admin      Retry artifact reporting outside the scheduler without switching services\npx-plugin dev runtime migration --check             Review migration inputs for an existing registration\npx-plugin dev runtime migration --apply --confirm <review_sha256>  Record a reviewed baseline without running migrations",
     "review": "Draft deploy/<target>.yaml created. No registration or start yet. Review host, images, ports, read-only probes and startup data effects. Set startup: code-only only after review and rerun px-plugin dev runtime --target <target> init.",
     "registered": "Registered. No services started.",
     "RUNTIME_USAGE": "See px-plugin dev runtime --help for usage.",
@@ -69,7 +73,7 @@
     "RUNTIME_MANIFEST": "Check plugin.yaml identity, version, component entrypoints and identity environment.",
     "RUNTIME_STATE": "Check state paths, ownership, private permissions and file integrity.",
     "RUNTIME_CONFIG_INVALID": "Check deploy/<target>.yaml against the guide. Health and business probes need distinct local paths.",
-    "RUNTIME_MIGRATION_REVIEW_REQUIRED": "Code-only review is missing or migration inputs changed. Review data impact and recovery separately.",
+    "RUNTIME_MIGRATION_REVIEW_REQUIRED": "Review startup data effects and recovery. For changed migration inputs on a registered target, run px-plugin dev runtime --target <target> migration --check.",
     "RUNTIME_NOT_REGISTERED": "Run px-plugin dev runtime --target <target> init at the project root first.",
     "RUNTIME_BUSY": "Another operation holds this plugin lock. Retry later.",
     "RUNTIME_CONFIG_DRIFT": "Registered checkout, inputs or current link changed. Review and restore the registered settings.",
@@ -95,6 +99,10 @@
     "RUNTIME_RESTORED": "Switch not completed. Original release restored and verified.",
     "RUNTIME_CREATE_REQUIRED": "No registered container. Check the existing development entrypoint first. Use start --create only when creation is explicitly authorized.",
     "alias": "Alias for dev runtime --target home",
-    "RUNTIME_VALIDATION_FAILED": "Cannot verify registration or migration inputs. Check file format, permissions and links."
+    "RUNTIME_VALIDATION_FAILED": "Cannot verify registration or migration inputs. Check file format, permissions and links.",
+    "migration_checked": "The migration baseline differs. Review database effects and recovery, then confirm this review_sha256. Registration is unchanged.",
+    "migration_unchanged": "The migration baseline matches. No confirmation is required.",
+    "migration_applied": "Updated the existing migration baseline. No database migration or service switch was performed.",
+    "RUNTIME_MIGRATION_REVIEW_STALE": "The review digest is stale or does not match. Run migration --check and review the changes again."
   }
 }

@@ -43,28 +43,10 @@ func (p *project) configure(ctx context.Context, req request, st *registration, 
 	if err = p.validateSource(st); err != nil {
 		return res, err
 	}
-	for name, s := range st.Components {
-		if s.Pending != nil || s.Retired != nil {
-			return res, errors.New("RUNTIME_PENDING")
-		}
-		if err = p.validateInputs(name, st); err != nil {
-			return res, err
-		}
-		if s.Container != "" {
-			if _, err = p.inspect(ctx, name, st); err != nil {
-				return res, err
-			}
-			if err = p.verify(name, s.Current, true); err != nil {
-				return res, err
-			}
-			if s.Previous != nil {
-				if err = p.verify(name, s.Previous, false); err != nil {
-					return res, err
-				}
-			}
-		} else if empty, err := p.vacant(ctx, name); err != nil || !empty {
-			return res, errors.New("RUNTIME_OWNERSHIP")
-		}
+	if err = p.validateRegisteredComponents(ctx, st); err != nil {
+		return res, err
+	}
+	for name := range st.Components {
 		if _, err = next.Framework.identity(ctx, name); err != nil {
 			return res, err
 		}
@@ -110,4 +92,37 @@ func (p *project) configure(ctx context.Context, req request, st *registration, 
 	*p = current
 	res.Message = "config_applied"
 	return res, nil
+}
+
+// Reconfiguration and migration review must not recover or clean up a switch.
+func (p *project) validateRegisteredComponents(ctx context.Context, st *registration) error {
+	for name, s := range st.Components {
+		if s.Pending != nil || s.Retired != nil {
+			return errors.New("RUNTIME_PENDING")
+		}
+		if err := p.validateInputs(name, st); err != nil {
+			return err
+		}
+		if (s.Container == "") != (s.Current == nil) {
+			return errors.New("RUNTIME_STATE")
+		}
+		if s.Container != "" {
+			if _, err := p.inspect(ctx, name, st); err != nil {
+				return err
+			}
+			if err := p.verify(name, s.Current, true); err != nil {
+				return err
+			}
+			if s.Previous != nil {
+				if err := p.verify(name, s.Previous, false); err != nil {
+					return err
+				}
+			}
+		} else if _, err := os.Lstat(filepath.Join(p.mount(name), "current")); !errors.Is(err, os.ErrNotExist) {
+			return errors.New("RUNTIME_CONFIG_DRIFT")
+		} else if empty, err := p.vacant(ctx, name); err != nil || !empty {
+			return errors.New("RUNTIME_OWNERSHIP")
+		}
+	}
+	return nil
 }

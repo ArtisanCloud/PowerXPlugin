@@ -33,8 +33,8 @@ func Text(locale, key string) string {
 }
 
 type request struct {
-	action, component, entry, candidate, mode, target string
-	create                                            bool
+	action, component, entry, candidate, mode, target, confirm string
+	create                                                     bool
 }
 
 const (
@@ -44,6 +44,7 @@ const (
 
 const legacyTarget = "home"
 
+var hashID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 var targetName = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9_.-]{0,62}$`)
 
 func targetFile(name string) string { return "deploy/" + name + ".yaml" }
@@ -67,10 +68,16 @@ func parse(args []string) (request, error) {
 			}
 			r.target = args[i]
 		case "--check", "--apply":
-			if r.action != "configure" || r.mode != "" {
+			if (r.action != "configure" && r.action != "migration") || r.mode != "" {
 				return r, errors.New("RUNTIME_USAGE")
 			}
 			r.mode = args[i]
+		case "--confirm":
+			i++
+			if r.action != "migration" || r.confirm != "" || i >= len(args) || !hashID.MatchString(args[i]) {
+				return r, errors.New("RUNTIME_USAGE")
+			}
+			r.confirm = args[i]
 		case "--file":
 			i++
 			if r.action != "configure" || r.candidate != "" || i >= len(args) || strings.HasPrefix(args[i], "-") || args[i] == "" {
@@ -99,6 +106,10 @@ func parse(args []string) (request, error) {
 		}
 	}
 	switch r.action {
+	case "migration":
+		if r.component != "" || r.mode == "" || (r.mode == "--apply") != (r.confirm != "") {
+			return r, errors.New("RUNTIME_USAGE")
+		}
 	case "configure":
 		if r.mode == "" || r.candidate == "" || r.component != "" {
 			return r, errors.New("RUNTIME_USAGE")
@@ -120,7 +131,17 @@ func parse(args []string) (request, error) {
 
 // Only stable error codes and selected fields reach the terminal. In particular,
 // Docker inspect results, build environment variables and HTTP bodies stay private.
+type migrationReview struct {
+	Current  string   `json:"current_guard_sha256"`
+	Next     string   `json:"next_guard_sha256"`
+	Review   string   `json:"review_sha256,omitempty"`
+	Changed  bool     `json:"changed"`
+	Sections []string `json:"manifest_sections"`
+	Files    []string `json:"files"`
+}
+
 type result struct {
+	Migration     *migrationReview   `json:"migration,omitempty"`
 	Target        string             `json:"target,omitempty"`
 	CurrentConfig string             `json:"current_config_sha256,omitempty"`
 	NextConfig    string             `json:"next_config_sha256,omitempty"`

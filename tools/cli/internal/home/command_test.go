@@ -43,3 +43,29 @@ func TestHomeCommand(t *testing.T) {
 		}
 	}
 }
+
+func TestMigrationReviewArguments(t *testing.T) {
+	id := strings.Repeat("a", 64)
+	for _, args := range [][]string{
+		{"--target", "office", "migration", "--check"},
+		{"migration", "--apply", "--confirm", id, "--target", "home"},
+	} {
+		r, err := parse(args)
+		if err != nil || r.action != "migration" || r.target == "" || (r.mode == "--apply") != (r.confirm == id) {
+			t.Fatal(args, err)
+		}
+	}
+	for _, args := range [][]string{
+		{"migration"}, {"migration", "--apply"}, {"migration", "--apply", "--confirm", "yes"},
+		{"migration", "--apply", "--confirm", id, "--confirm", id},
+		{"migration", "--check", "--apply", "--confirm", id},
+		{"migration", "--check", "--confirm", id}, {"migration", "--check", backend},
+		{"migration", "--check", "--file", "x"}, {"migration", "--check", "--force"},
+		{"migration", "--apply", "--create", "--confirm", id}, {"init", "--confirm", id},
+		{"status", "--check"}, {"configure", "--apply", "--file", "x", "--confirm", id},
+	} {
+		if _, err := parse(args); err == nil {
+			t.Fatal(args)
+		}
+	}
+}

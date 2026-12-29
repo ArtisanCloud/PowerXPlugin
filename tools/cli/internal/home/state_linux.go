@@ -125,7 +125,7 @@ func (p *project) save(state *registration) error {
 }
 
 func (p *project) read() (*registration, error) { return p.readRegistration(false) }
-func (p *project) readRegistration(configuring bool) (*registration, error) {
+func (p *project) registrationBytes() ([]byte, error) {
 	file := filepath.Join(p.state, "registration.json")
 	if _, err := os.Lstat(file); errors.Is(err, os.ErrNotExist) {
 		return nil, errors.New("RUNTIME_NOT_REGISTERED")
@@ -133,9 +133,20 @@ func (p *project) readRegistration(configuring bool) (*registration, error) {
 	if !localFile(file) {
 		return nil, errors.New("RUNTIME_STATE")
 	}
-	data, e := os.ReadFile(file)
+	return os.ReadFile(file)
+}
+
+func (p *project) readRegistration(configuring bool) (*registration, error) {
+	data, err := p.registrationBytes()
+	if err != nil {
+		return nil, err
+	}
+	return p.decodeRegistration(data, configuring)
+}
+
+func (p *project) decodeRegistration(data []byte, configuring bool) (*registration, error) {
 	var st registration
-	if e != nil || json.Unmarshal(data, &st) != nil || st.Schema != 1 || (st.GuardVersion != 0 && st.GuardVersion != 2) || !hashID.MatchString(st.Guards) || !hashID.MatchString(st.Token) || !hashID.MatchString(st.Config) {
+	if json.Unmarshal(data, &st) != nil || st.Schema != 1 || (st.GuardVersion != 0 && st.GuardVersion != 2) || !hashID.MatchString(st.Guards) || !hashID.MatchString(st.Token) || !hashID.MatchString(st.Config) {
 		return nil, errors.New("RUNTIME_VALIDATION_FAILED")
 	}
 	if st.Target == "" {

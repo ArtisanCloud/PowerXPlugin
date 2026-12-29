@@ -193,7 +193,6 @@ func (p *project) scaffold() error {
 }
 
 var imageRef = regexp.MustCompile(`^[a-zA-Z0-9][a-zA-Z0-9.:@/_-]*$`)
-var hashID = regexp.MustCompile(`^[0-9a-f]{64}$`)
 
 func validPath(s string) bool {
 	u, err := url.ParseRequestURI(s)

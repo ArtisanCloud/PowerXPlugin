@@ -103,6 +103,9 @@ export type { BusinessCardReference, BusinessCardPresentation, BusinessCardPrese
 export * from './ai-connection';
 export * from './ai-model-catalog';
 
+export * as AgentPanel from './agent-panel/index';
+export { createPanelHost, createStandalonePanelHost, openPanelSession } from './agent-panel/index';
+export type { PanelHost, PanelSession, Bindings as PanelBindings } from './agent-panel/index';
 export * as AgentContext from './agent-context';
 export { createAgentContextClient, ContextError } from './agent-context';
 export { createAgentContextActions } from './agent-context-actions';

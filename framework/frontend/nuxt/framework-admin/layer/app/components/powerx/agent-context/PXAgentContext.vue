@@ -44,7 +44,8 @@ const key = computed(() =>
   JSON.stringify([
     props.view.identity,
     props.view.context.tenant_uuid,
-    props.view.context.owner.project_uuid,
+    props.view.context.owner,
+    props.view.panel?.id,
     props.view.context.context_uuid,
     props.view.context.definition_revision,
   ]),
@@ -67,7 +68,16 @@ const valid = computed(() => {
   return (
     !!v.identity &&
     v.manifest.contract === 'powerx.agent-context/v1' &&
-    v.context.owner.scope === 'object' &&
+    (v.panel
+      ? v.panel.scope === v.context.owner.scope &&
+        v.panel.context_uuid === id &&
+        v.panel.definition_revision === v.context.definition_revision &&
+        v.slots.every((s) =>
+          v.panel?.sections.some((g) =>
+            g.fields.some((f) => f.slot_uuid === s.slot_uuid && f.bind === s.definition.key),
+          ),
+        )
+      : v.context.owner.scope === 'object') &&
     v.manifest.definition_revision === v.context.definition_revision &&
     v.slots.every((s) => s.context_uuid === id) &&
     v.changes.every(
@@ -274,7 +284,7 @@ async function submit(intent: Intent, requestKey?: string) {
     :data-theme="theme ?? 'auto'"
     :aria-label="lost ? t.slots : view.project"
   >
-    <header v-if="!lost" class="ac-heading">
+    <header v-if="!lost && !view.panel" class="ac-heading">
       <h2>{{ view.project }}</h2>
       <span v-if="view.readOnly || view.archived" class="ac-tag">{{
         view.archived ? t.archived : t.readonly
@@ -298,7 +308,7 @@ async function submit(intent: Intent, requestKey?: string) {
           :data-test="'tab-' + name"
           @click="tab(name)"
         >
-          {{ t[name]
+          {{ view.panel && name === 'slots' ? t.conditions : t[name]
           }}<span v-if="name === 'changes' && pendingChanges.length" class="ac-count">{{
             pendingChanges.length
           }}</span>
@@ -347,7 +357,8 @@ async function submit(intent: Intent, requestKey?: string) {
           </div>
           <p v-if="sourceBusy" role="status">{{ t.loadingSource }}</p>
           <p v-else-if="sourceError" role="alert">
-            {{ t.noSource }} <button type="button" @click="sources(sourceIDs)">{{ t.retry }}</button>
+            {{ t.noSource }}
+            <button type="button" @click="sources(sourceIDs)">{{ t.retry }}</button>
           </p>
           <PXContextEvidence
             v-else
@@ -375,22 +386,26 @@ async function submit(intent: Intent, requestKey?: string) {
           :key="name"
           :aria-labelledby="uid + name"
           role="tabpanel"
-          v-show="active === name && !editing && !sourceIDs.length && !(loading && !view.slots.length)"
+          v-show="
+            active === name && !editing && !sourceIDs.length && !(loading && !view.slots.length)
+          "
         >
-          <PXSlotList
-            v-if="name === 'slots'"
-            :view="view"
-            :t="t"
-            :busy="disabled"
-            @edit="start"
-            @sources="sources"
-            @history="
-              (field) => {
-                tab('history')
-                historyKey = field
-              }
-            "
-          />
+          <template v-if="name === 'slots'">
+            <PXSlotList
+              :view="view"
+              :t="t"
+              :busy="disabled"
+              @edit="start"
+              @sources="sources"
+              @history="
+                (field) => {
+                  tab('history')
+                  historyKey = field
+                }
+              "
+            />
+            <slot name="related" :disabled="disabled" />
+          </template>
           <template v-else-if="name === 'changes'">
             <p v-if="!pendingChanges.length" class="ac-muted">{{ t.noChanges }}</p>
             <PXChangeCard
@@ -406,7 +421,9 @@ async function submit(intent: Intent, requestKey?: string) {
             />
           </template>
           <template v-else>
-            <button v-if="historyKey" type="button" @click="historyKey = ''">{{ t.returnAll }}</button>
+            <button v-if="historyKey" type="button" @click="historyKey = ''">
+              {{ t.returnAll }}
+            </button>
             <PXContextHistory
               :view="view"
               :field="historyKey"

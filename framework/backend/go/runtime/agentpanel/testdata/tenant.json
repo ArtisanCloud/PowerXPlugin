@@ -1,0 +1,17 @@
+{
+  "contract": "powerx.agent-panel/v1",
+  "layer": "tenant",
+  "manifest_digest": "3f764831648a6bd9da80edd08797bd8c7d25622569563506a1fc24be21be18a1",
+  "expected_version": 0,
+  "default_panel": "demo.catalog.filters",
+  "items": [
+    {
+      "id": "demo.catalog.filters",
+      "enabled": true,
+      "order": 10,
+      "hidden_fields": [
+        "in_stock"
+      ]
+    }
+  ]
+}

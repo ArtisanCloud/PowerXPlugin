@@ -1,0 +1,910 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "title": "PowerX Agent Panel 1.0.0",
+  "$ref": "#/$defs/Manifest",
+  "$defs": {
+    "Id": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+    },
+    "UUID": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "Digest": {
+      "type": "string",
+      "pattern": "^[a-f0-9]{64}$"
+    },
+    "Label": {
+      "type": "object",
+      "minProperties": 1,
+      "maxProperties": 16,
+      "propertyNames": {
+        "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+      },
+      "additionalProperties": {
+        "type": "string",
+        "minLength": 1,
+        "maxLength": 96,
+        "pattern": "\\S"
+      }
+    },
+    "Source": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "skill_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "skill_version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "definition_revision": {
+          "$ref": "#/$defs/UUID"
+        }
+      },
+      "required": [
+        "skill_id",
+        "skill_version",
+        "definition_revision"
+      ]
+    },
+    "Field": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bind": {
+          "$ref": "#/$defs/Id"
+        },
+        "widget": {
+          "$ref": "#/$defs/Widget"
+        },
+        "read_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "bind",
+        "widget"
+      ]
+    },
+    "Section": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "$ref": "#/$defs/Label"
+        },
+        "layout": {
+          "enum": [
+            "key_value",
+            "form"
+          ]
+        },
+        "collapsible": {
+          "type": "boolean"
+        },
+        "fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Field"
+          },
+          "minItems": 1,
+          "maxItems": 64,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "layout",
+        "fields"
+      ]
+    },
+    "Data": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "$ref": "#/$defs/Label"
+        },
+        "capability": {
+          "$ref": "#/$defs/Id"
+        },
+        "widget": {
+          "enum": [
+            "table",
+            "card_list"
+          ]
+        },
+        "columns": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "key": {
+                "$ref": "#/$defs/Id"
+              },
+              "title": {
+                "$ref": "#/$defs/Label"
+              }
+            },
+            "required": [
+              "key",
+              "title"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "limit": {
+          "type": "integer",
+          "minimum": 1,
+          "maximum": 50
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "capability",
+        "widget",
+        "columns",
+        "limit"
+      ]
+    },
+    "Action": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "label": {
+          "$ref": "#/$defs/Label"
+        },
+        "kind": {
+          "enum": [
+            "skill",
+            "workflow"
+          ]
+        },
+        "target": {
+          "$ref": "#/$defs/Id"
+        },
+        "action": {
+          "$ref": "#/$defs/Id"
+        },
+        "inputs": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "arg": {
+                "$ref": "#/$defs/Id"
+              },
+              "bind": {
+                "$ref": "#/$defs/Id"
+              }
+            },
+            "required": [
+              "arg",
+              "bind"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 32,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "label",
+        "kind",
+        "target",
+        "action",
+        "inputs"
+      ]
+    },
+    "Panel": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "$ref": "#/$defs/Label"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999
+        },
+        "placement": {
+          "const": "tracking"
+        },
+        "scope": {
+          "enum": [
+            "session",
+            "object",
+            "scenario",
+            "run"
+          ]
+        },
+        "source": {
+          "$ref": "#/$defs/Source"
+        },
+        "when": {
+          "type": "array",
+          "items": {
+            "enum": [
+              "available",
+              "active_skill",
+              "has_values",
+              "pending_changes"
+            ]
+          },
+          "minItems": 1,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Section"
+          },
+          "minItems": 1,
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Data"
+          },
+          "minItems": 0,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Action"
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "order",
+        "placement",
+        "scope",
+        "source",
+        "when",
+        "sections"
+      ]
+    },
+    "Manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "powerx.agent-panel/v1"
+        },
+        "version": {
+          "type": "string",
+          "pattern": "^(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)\\.(0|[1-9][0-9]*)$"
+        },
+        "agent_key": {
+          "$ref": "#/$defs/Id"
+        },
+        "panels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Panel"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "contract",
+        "version",
+        "agent_key",
+        "panels"
+      ]
+    },
+    "TenantItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "enabled": {
+          "type": "boolean"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999
+        },
+        "title": {
+          "$ref": "#/$defs/Label"
+        },
+        "hidden_fields": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "minItems": 0,
+          "maxItems": 128,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "enabled",
+        "order"
+      ]
+    },
+    "UserItem": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "order": {
+          "type": "integer",
+          "minimum": 0,
+          "maximum": 999
+        },
+        "collapsed_sections": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/Id"
+          },
+          "minItems": 0,
+          "maxItems": 12,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "order",
+        "collapsed_sections"
+      ]
+    },
+    "Layout": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "powerx.agent-panel/v1"
+            },
+            "layer": {
+              "const": "tenant"
+            },
+            "manifest_digest": {
+              "$ref": "#/$defs/Digest"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "default_panel": {
+              "$ref": "#/$defs/Id"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/TenantItem"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "contract",
+            "layer",
+            "manifest_digest",
+            "expected_version",
+            "items"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "contract": {
+              "const": "powerx.agent-panel/v1"
+            },
+            "layer": {
+              "const": "user"
+            },
+            "manifest_digest": {
+              "$ref": "#/$defs/Digest"
+            },
+            "expected_version": {
+              "type": "integer",
+              "minimum": 0,
+              "maximum": 9007199254740991
+            },
+            "default_panel": {
+              "$ref": "#/$defs/Id"
+            },
+            "items": {
+              "type": "array",
+              "items": {
+                "$ref": "#/$defs/UserItem"
+              },
+              "minItems": 0,
+              "maxItems": 16,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "contract",
+            "layer",
+            "manifest_digest",
+            "expected_version",
+            "items"
+          ]
+        }
+      ]
+    },
+    "Resolve": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "powerx.agent-panel/v1"
+        },
+        "agent_uuid": {
+          "$ref": "#/$defs/UUID"
+        },
+        "session_uuid": {
+          "$ref": "#/$defs/UUID"
+        },
+        "session_kind": {
+          "enum": [
+            "chat",
+            "service"
+          ]
+        },
+        "locale": {
+          "type": "string",
+          "pattern": "^[a-z]{2,3}(-[A-Z]{2})?$"
+        }
+      },
+      "required": [
+        "contract",
+        "agent_uuid",
+        "locale"
+      ],
+      "dependentRequired": {
+        "session_uuid": [
+          "session_kind"
+        ],
+        "session_kind": [
+          "session_uuid"
+        ]
+      }
+    },
+    "FieldView": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bind": {
+          "$ref": "#/$defs/Id"
+        },
+        "slot_uuid": {
+          "$ref": "#/$defs/UUID"
+        },
+        "widget": {
+          "$ref": "#/$defs/Widget"
+        },
+        "read_only": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "bind",
+        "slot_uuid",
+        "widget",
+        "read_only"
+      ]
+    },
+    "Widget": {
+      "enum": [
+        "auto",
+        "text",
+        "textarea",
+        "number",
+        "select",
+        "radio",
+        "switch",
+        "readonly"
+      ]
+    },
+    "PanelView": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "id": {
+          "$ref": "#/$defs/Id"
+        },
+        "title": {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 96,
+          "pattern": "\\S"
+        },
+        "scope": {
+          "enum": [
+            "session",
+            "object",
+            "scenario",
+            "run"
+          ]
+        },
+        "context_uuid": {
+          "$ref": "#/$defs/UUID"
+        },
+        "definition_revision": {
+          "$ref": "#/$defs/UUID"
+        },
+        "sections": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/Id"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96,
+                "pattern": "\\S"
+              },
+              "layout": {
+                "enum": [
+                  "key_value",
+                  "form"
+                ]
+              },
+              "collapsible": {
+                "type": "boolean"
+              },
+              "collapsed": {
+                "type": "boolean"
+              },
+              "fields": {
+                "type": "array",
+                "items": {
+                  "$ref": "#/$defs/FieldView"
+                },
+                "minItems": 1,
+                "maxItems": 64,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "layout",
+              "collapsible",
+              "collapsed",
+              "fields"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 12,
+          "uniqueItems": true
+        },
+        "data": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/Id"
+              },
+              "title": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96,
+                "pattern": "\\S"
+              },
+              "widget": {
+                "enum": [
+                  "table",
+                  "card_list"
+                ]
+              },
+              "columns": {
+                "type": "array",
+                "items": {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "key": {
+                      "$ref": "#/$defs/Id"
+                    },
+                    "title": {
+                      "type": "string",
+                      "minLength": 1,
+                      "maxLength": 96,
+                      "pattern": "\\S"
+                    }
+                  },
+                  "required": [
+                    "key",
+                    "title"
+                  ]
+                },
+                "minItems": 1,
+                "maxItems": 12,
+                "uniqueItems": true
+              }
+            },
+            "required": [
+              "id",
+              "title",
+              "widget",
+              "columns"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 4,
+          "uniqueItems": true
+        },
+        "actions": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "id": {
+                "$ref": "#/$defs/Id"
+              },
+              "label": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 96,
+                "pattern": "\\S"
+              }
+            },
+            "required": [
+              "id",
+              "label"
+            ]
+          },
+          "minItems": 0,
+          "maxItems": 8,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "id",
+        "title",
+        "scope",
+        "context_uuid",
+        "definition_revision",
+        "sections",
+        "data",
+        "actions"
+      ]
+    },
+    "Projection": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "powerx.agent-panel/v1"
+        },
+        "mode": {
+          "enum": [
+            "declared",
+            "auto",
+            "empty"
+          ]
+        },
+        "manifest_digest": {
+          "$ref": "#/$defs/Digest"
+        },
+        "view_id": {
+          "$ref": "#/$defs/UUID"
+        },
+        "default_panel": {
+          "$ref": "#/$defs/Id"
+        },
+        "panels": {
+          "type": "array",
+          "items": {
+            "$ref": "#/$defs/PanelView"
+          },
+          "minItems": 0,
+          "maxItems": 16,
+          "uniqueItems": true
+        }
+      },
+      "required": [
+        "contract",
+        "mode",
+        "manifest_digest",
+        "view_id",
+        "panels"
+      ]
+    },
+    "Intent": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "powerx.agent-panel/v1"
+        },
+        "view_id": {
+          "$ref": "#/$defs/UUID"
+        },
+        "panel_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "kind": {
+          "enum": [
+            "read",
+            "prepare"
+          ]
+        },
+        "item_id": {
+          "$ref": "#/$defs/Id"
+        }
+      },
+      "required": [
+        "contract",
+        "view_id",
+        "panel_id",
+        "kind",
+        "item_id"
+      ]
+    },
+    "Rows": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "powerx.agent-panel/v1"
+        },
+        "view_id": {
+          "$ref": "#/$defs/UUID"
+        },
+        "panel_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "item_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "rows": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "maxProperties": 12,
+            "minProperties": 1,
+            "propertyNames": {
+              "$ref": "#/$defs/Id"
+            },
+            "additionalProperties": {
+              "oneOf": [
+                {
+                  "type": "string",
+                  "minLength": 1,
+                  "maxLength": 1024,
+                  "pattern": "\\S"
+                },
+                {
+                  "type": "number"
+                },
+                {
+                  "type": "boolean"
+                },
+                {
+                  "type": "null"
+                }
+              ]
+            }
+          },
+          "minItems": 0,
+          "maxItems": 50
+        },
+        "more": {
+          "type": "boolean"
+        }
+      },
+      "required": [
+        "contract",
+        "view_id",
+        "panel_id",
+        "item_id",
+        "rows",
+        "more"
+      ]
+    },
+    "Prepared": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "powerx.agent-panel/v1"
+        },
+        "view_id": {
+          "$ref": "#/$defs/UUID"
+        },
+        "panel_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "item_id": {
+          "$ref": "#/$defs/Id"
+        },
+        "plan_uuid": {
+          "$ref": "#/$defs/UUID"
+        }
+      },
+      "required": [
+        "contract",
+        "view_id",
+        "panel_id",
+        "item_id",
+        "plan_uuid"
+      ]
+    },
+    "Error": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "contract": {
+          "const": "powerx.agent-panel/v1"
+        },
+        "code": {
+          "enum": [
+            "invalid_panel",
+            "stale_view",
+            "forbidden",
+            "unavailable",
+            "unsupported_contract",
+            "incomplete_input",
+            "conflict"
+          ]
+        }
+      },
+      "required": [
+        "contract",
+        "code"
+      ]
+    }
+  }
+}

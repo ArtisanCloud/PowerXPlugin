@@ -1,0 +1,179 @@
+.px-agent-panel {
+  font-variant-numeric: tabular-nums;
+  box-sizing: border-box;
+  border-radius: 0.7rem;
+  padding: var(--px-agent-panel-padding, 0.85rem);
+}
+.px-agent-panel .ap-heading {
+  justify-content: flex-start;
+  flex-wrap: nowrap;
+}
+.px-agent-panel .ap-heading button {
+  margin-inline-start: auto;
+  flex: none;
+}
+.px-agent-panel .ap-heading .ac-tag {
+  flex: none;
+}
+.px-agent-panel .ac-group:first-child h3 {
+  padding-top: 0;
+}
+.px-agent-panel button.ac-fold {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.5rem;
+  width: 100%;
+  border-color: transparent;
+  text-align: start;
+  font-size: inherit;
+  font-weight: inherit;
+  padding: 0.2rem 0.4rem;
+}
+.px-agent-panel .ap-tabs {
+  display: flex;
+  gap: 0.5rem;
+  max-width: 100%;
+  overflow-x: auto;
+  padding: 0.3rem;
+  margin-bottom: 0.6rem;
+  border-block-end: 1px solid var(--ac-line);
+}
+.px-agent-panel .ap-tabs button {
+  border-color: transparent;
+  flex: none;
+  max-width: 92%;
+  text-align: start;
+}
+.px-agent-panel .ap-tabs [aria-selected='true'],
+.px-agent-panel [role='switch'][aria-checked='true'] {
+  background: var(--ac-active);
+  color: var(--ac-brand);
+  font-weight: 650;
+  border-color: var(--ac-brand);
+}
+.px-agent-panel .ac-options {
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem 1rem;
+  align-items: center;
+  min-width: 0;
+  border: 0;
+}
+.px-agent-panel .ac-options label {
+  display: flex;
+  gap: 0.4rem;
+  align-items: center;
+  min-height: 2.6rem;
+}
+.px-agent-panel .ac-options input[type='radio'] {
+  width: 1.15rem;
+  height: 1.15rem;
+  min-height: 0;
+  accent-color: var(--ac-brand);
+  padding: 0;
+  margin: 0;
+  flex: none;
+}
+.px-agent-panel [role='switch'] {
+  display: inline-flex;
+  align-items: center;
+  justify-self: start;
+  gap: 0.55rem;
+}
+.px-agent-panel [role='switch']::before {
+  content: '';
+  width: 2.1em;
+  height: 1.15em;
+  border-radius: 1em;
+  background:
+    radial-gradient(circle at 27% center, var(--ac-bg) 29%, transparent 32%), var(--ac-muted);
+}
+.px-agent-panel [role='switch'][aria-checked='true']::before {
+  transform: rotate(180deg);
+  background:
+    radial-gradient(circle at 27% center, var(--ac-bg) 29%, transparent 32%), var(--ac-brand);
+}
+.px-agent-panel .ap-related {
+  border-block-start: 1px solid var(--ac-line);
+  margin-block-start: 0.5rem;
+  padding-block: 0.85rem;
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.8rem;
+}
+.px-agent-panel :is(.ap-query, .ap-plan) > :not(:first-child) {
+  margin-block-start: 0.6rem;
+}
+.px-agent-panel .ap-table {
+  max-width: 100%;
+  overflow-x: auto;
+}
+.px-agent-panel table {
+  border-collapse: collapse;
+  width: 100%;
+  color: var(--ac-ink);
+}
+.px-agent-panel :is(th, td) {
+  text-align: start;
+  vertical-align: top;
+  padding: 0.55rem;
+  border-block-end: 1px solid var(--ac-line);
+  min-width: 7rem;
+}
+.px-agent-panel th {
+  background: var(--ac-subtle);
+  font-weight: 650;
+}
+.px-agent-panel :is(.ap-cards, [data-layout='form']) {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 17rem), 1fr));
+  gap: 0.7rem;
+  list-style: none;
+  padding-block: 0.7rem;
+}
+.px-agent-panel :is(.ap-cards, [data-layout='form']) li {
+  background: var(--ac-subtle);
+  border: 1px solid var(--ac-line);
+  border-radius: 0.55rem;
+  padding: 0.85rem;
+  min-width: 0;
+}
+.px-agent-panel dl,
+.px-agent-panel dd {
+  margin: 0;
+}
+.px-agent-panel dt {
+  color: var(--ac-muted);
+  font-size: 0.875rem;
+}
+.px-agent-panel dd + dt {
+  margin-top: 0.6rem;
+}
+.px-agent-panel summary {
+  padding-block: 0.6rem;
+  cursor: pointer;
+  font-weight: 650;
+}
+.px-agent-panel :is(.ap-table, summary):focus-visible {
+  outline: 2px solid var(--ac-ring);
+  outline-offset: 2px;
+}
+@container agent-context (max-width:43rem) {
+  .px-agent-panel .ap-heading h2 {
+    font-size: 1rem;
+  }
+  .px-agent-panel .ac-row {
+    gap: 0.6rem;
+  }
+  .px-agent-panel .ac-row > .ac-actions {
+    display: flex;
+    flex-wrap: wrap;
+  }
+  .px-agent-panel :is(.ap-query, .ap-plan) > button {
+    width: 100%;
+    min-height: 2.75rem;
+  }
+}

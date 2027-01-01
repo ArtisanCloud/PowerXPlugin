@@ -1,0 +1,43 @@
+{
+  "contract": "powerx.agent-panel/v1",
+  "version": "1.0.0",
+  "agent_key": "demo.studio",
+  "panels": [
+    {
+      "id": "demo.studio.inputs",
+      "title": {
+        "zh-CN": "制作要求",
+        "en": "Production"
+      },
+      "order": 5,
+      "placement": "tracking",
+      "scope": "object",
+      "source": {
+        "skill_id": "demo.studio.brief",
+        "skill_version": "1.0.0",
+        "definition_revision": "00000000-0000-4000-8000-000000000091"
+      },
+      "when": [
+        "active_skill",
+        "has_values",
+        "pending_changes"
+      ],
+      "sections": [
+        {
+          "id": "brief",
+          "title": {
+            "zh-CN": "片长",
+            "en": "Duration"
+          },
+          "layout": "form",
+          "fields": [
+            {
+              "bind": "duration",
+              "widget": "number"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

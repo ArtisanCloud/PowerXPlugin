@@ -11,10 +11,25 @@ import {
   type OperationDraft,
 } from './view'
 
-const props = defineProps<{ edit: Editing; view: View; t: Messages; busy: boolean; review: boolean }>()
+const props = defineProps<{
+  edit: Editing
+  view: View
+  t: Messages
+  busy: boolean
+  review: boolean
+}>()
 const emit = defineEmits<{ cancel: []; submit: [intent: Intent]; compare: [] }>()
 const { slot, action, item, change, revision, repropose } = props.edit
 const d = slot.definition
+const widget = computed(
+  () =>
+    props.view.panel?.sections.flatMap((g) => g.fields).find((f) => f.slot_uuid === slot.slot_uuid)
+      ?.widget,
+)
+function optionLabel(option: string) {
+  const labels = props.view.display.options?.[d.key]
+  return labels && Object.hasOwn(labels, option) ? labels[option] : option
+}
 const current = computed(() => props.view.slots.find((s) => s.slot_uuid === slot.slot_uuid))
 const entry = item?.operation
 const original = entry && 'value' in entry ? entry.value : slot.value
@@ -37,7 +52,10 @@ const canSubmit = computed(() => {
   const active = current.value
   if (!active || !d.policy.sources.includes('manual') || !allowed(props.view, d.key, action))
     return false
-  if (active.locked !== (action === 'unlock') || (active.state === 'removed' && action !== 'restore'))
+  if (
+    active.locked !== (action === 'unlock') ||
+    (active.state === 'removed' && action !== 'restore')
+  )
     return false
   if (
     (action === 'set' && active.state !== 'missing') ||
@@ -77,7 +95,8 @@ const validation = computed(() => {
   if (!writesValue) return ''
   if (value.value === undefined || (d.options && !d.options.includes(String(value.value))))
     return props.t.invalid
-  if (value.value === current.value?.value || (isEdit && value.value === original)) return props.t.same
+  if (value.value === current.value?.value || (isEdit && value.value === original))
+    return props.t.same
   return ''
 })
 const help = computed(() => {
@@ -179,13 +198,48 @@ onMounted(() => heading.value?.focus())
       {{ t.historyValue }} · {{ format(revision.slot.value) }}
     </p>
     <template v-if="!preview">
-      <label v-if="writesValue" class="ac-field">
+      <fieldset v-if="writesValue && widget === 'radio'" class="ac-options">
+        <legend>{{ t.value }}</legend>
+        <label v-for="option in d.options" :key="option">
+          <input
+            type="radio"
+            v-model="input"
+            :value="option"
+            :disabled="busy || !canSubmit"
+            data-test="value"
+          />
+          {{ optionLabel(option) }}
+        </label>
+        <span v-if="submitted && validation" role="alert" class="ac-danger">{{ validation }}</span>
+      </fieldset>
+      <label v-else-if="writesValue" class="ac-field">
         <span
           >{{ t.value
           }}<template v-if="d.unit"> · {{ view.display.units?.[d.unit] ?? d.unit }}</template></span
         >
+        <button
+          v-if="widget === 'switch'"
+          role="switch"
+          data-test="value"
+          type="button"
+          :aria-label="d.label"
+          :aria-checked="input === 'true'"
+          :disabled="busy || !canSubmit"
+          @click="input = input === 'true' ? 'false' : 'true'"
+        >
+          {{ input === '' ? t.missing : input === 'true' ? t.yes : t.no }}
+        </button>
+        <textarea
+          v-else-if="widget === 'textarea'"
+          data-test="value"
+          v-model="input"
+          :aria-invalid="submitted && !!validation"
+          :disabled="busy || !canSubmit"
+          rows="4"
+          maxlength="4096"
+        />
         <select
-          v-if="d.type === 'boolean'"
+          v-else-if="d.type === 'boolean'"
           v-model="input"
           :disabled="busy || !canSubmit"
           data-test="value"
@@ -194,9 +248,16 @@ onMounted(() => heading.value?.focus())
           <option value="true">{{ t.yes }}</option>
           <option value="false">{{ t.no }}</option>
         </select>
-        <select v-else-if="d.options" v-model="input" :disabled="busy || !canSubmit" data-test="value">
+        <select
+          v-else-if="d.options"
+          v-model="input"
+          :disabled="busy || !canSubmit"
+          data-test="value"
+        >
           <option value="" disabled>{{ t.missing }}</option>
-          <option v-for="option in d.options" :key="option" :value="option">{{ option }}</option>
+          <option v-for="option in d.options" :key="option" :value="option">
+            {{ optionLabel(option) }}
+          </option>
         </select>
         <input
           v-else

@@ -1,0 +1,7 @@
+{
+  "contract": "powerx.agent-panel/v1",
+  "agent_uuid": "00000000-0000-4000-8000-000000000010",
+  "session_uuid": "00000000-0000-4000-8000-000000000011",
+  "session_kind": "chat",
+  "locale": "zh-CN"
+}

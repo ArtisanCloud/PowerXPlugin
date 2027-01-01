@@ -1,0 +1,57 @@
+{
+  "commerce": {
+    "source": {
+      "skill_id": "demo.catalog.search",
+      "skill_version": "1.0.0",
+      "definition_revision": "00000000-0000-4000-8000-000000000082"
+    },
+    "context": "commerce-context.json",
+    "data": {
+      "demo.catalog.latest": {
+        "readonly": true,
+        "columns": [
+          "name"
+        ]
+      }
+    },
+    "actions": [
+      {
+        "kind": "skill",
+        "target": "demo.catalog.search",
+        "action": "list",
+        "args": {
+          "limit": "integer",
+          "state": "string",
+          "in_stock": "boolean"
+        },
+        "required": [
+          "limit"
+        ]
+      }
+    ],
+    "slots": {
+      "limit": {
+        "slot_uuid": "00000000-0000-4000-8000-000000000021",
+        "locked": false
+      },
+      "state": {
+        "slot_uuid": "00000000-0000-4000-8000-000000000022",
+        "locked": true
+      },
+      "in_stock": {
+        "slot_uuid": "00000000-0000-4000-8000-000000000023",
+        "locked": false
+      }
+    }
+  },
+  "media": {
+    "source": {
+      "skill_id": "demo.studio.brief",
+      "skill_version": "1.0.0",
+      "definition_revision": "00000000-0000-4000-8000-000000000091"
+    },
+    "context": "../../034-agent-project-context/fixtures/media.json",
+    "data": {},
+    "actions": []
+  }
+}

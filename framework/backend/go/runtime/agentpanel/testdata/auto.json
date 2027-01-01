@@ -1,0 +1,6 @@
+{
+  "contract": "powerx.agent-panel/v1",
+  "version": "1.0.0",
+  "agent_key": "demo.shop",
+  "panels": []
+}

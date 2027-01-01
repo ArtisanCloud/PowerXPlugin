@@ -273,7 +273,7 @@ function matchesTarget(id: OperationID, ids: string[], data: unknown) {
 }
 
 // Compare a replay with its original request, never the current fact watermark.
-function matchesReceipt(receipt: Receipt, request: Decision | Proposal) {
+export function matchesReceipt(receipt: Receipt, request: Decision | Proposal) {
   const nil = '00000000-0000-0000-0000-000000000000'
   if (receipt.receipt_uuid === nil || receipt.revision_uuids.includes(nil)) return false
   if ('operations' in request)

@@ -1,21 +1,24 @@
-import type { AgentContext as AC } from '@artisan-cloud/plugin-framework-client'
+import type { AgentContext as AC, AgentPanel as AP } from '@artisan-cloud/plugin-framework-client'
 import type zh from './zh.json'
 export type Messages = typeof zh
 export type Locale = 'zh' | 'en'
-export type Permission = AC.Action | 'source' | 'history' | 'edit' | 'propose' | 'save'
+export type Permission = AC.Action | 'read' | 'source' | 'history' | 'edit' | 'propose' | 'save'
 export type Grants = Readonly<Record<string, readonly Permission[]>>
 export interface Presentation {
   /** Display labels come from the host's authorized, localized read model. */
   units?: Record<string, string>
+  options?: Record<string, Record<string, string>>
   impacts?: Record<string, string>
   evidence?: Record<string, string>
   actors?: Record<string, string>
 }
-export interface View {
+export type View = (
+  | { context: AC.ObjectContext; panel?: undefined }
+  | { context: AC.Context; panel: AP.PanelView }
+) & {
   identity: string
   project: string
   manifest: AC.Manifest
-  context: AC.ObjectContext
   slots: AC.Slot[]
   changes: AC.ChangeSet[]
   revisions: AC.Revision[]
@@ -24,7 +27,10 @@ export interface View {
   readOnly?: boolean
   archived?: boolean
 }
-export type { ContextIntent as Intent, OperationDraft } from '@artisan-cloud/plugin-framework-client'
+export type {
+  ContextIntent as Intent,
+  OperationDraft,
+} from '@artisan-cloud/plugin-framework-client'
 export interface Editing {
   slot: AC.Slot
   action: AC.Operation['action']
@@ -37,7 +43,9 @@ export interface Editing {
 export function formatValue(t: Messages, display: Presentation, d: AC.Definition, v?: AC.Value) {
   if (v === undefined) return t.missing
   if (typeof v === 'boolean') return v ? t.yes : t.no
-  return String(v) + (d.unit ? ' ' + (display.units?.[d.unit] ?? d.unit) : '')
+  const labels = display.options?.[d.key]
+  const label = labels && Object.hasOwn(labels, String(v)) ? labels[String(v)] : String(v)
+  return label + (d.unit ? ' ' + (display.units?.[d.unit] ?? d.unit) : '')
 }
 export function allowed(view: View, key: string, action: Permission) {
   if ((view.readOnly || view.archived) && action !== 'history' && action !== 'source') return false

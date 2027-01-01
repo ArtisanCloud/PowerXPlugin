@@ -1,0 +1,12 @@
+{
+  "contract": "powerx.agent-panel/v1",
+  "view_id": "00000000-0000-4000-8000-000000000012",
+  "panel_id": "demo.catalog.filters",
+  "item_id": "matches",
+  "rows": [
+    {
+      "name": "示例商品甲"
+    }
+  ],
+  "more": false
+}

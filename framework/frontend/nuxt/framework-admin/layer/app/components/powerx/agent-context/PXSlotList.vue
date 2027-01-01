@@ -1,7 +1,14 @@
 <script setup lang="ts">
-import { computed, ref } from 'vue'
+import { computed, ref, useId } from 'vue'
 import type { AgentContext as AC } from '@artisan-cloud/plugin-framework-client'
-import { allowed, canWriteManually, formatValue, type View, type Messages, type Editing } from './view'
+import {
+  allowed,
+  canWriteManually,
+  formatValue,
+  type View,
+  type Messages,
+  type Editing,
+} from './view'
 const props = defineProps<{ view: View; t: Messages; busy: boolean }>()
 const emit = defineEmits<{ edit: [e: Editing]; sources: [ids: string[]]; history: [key: string] }>()
 const search = ref('')
@@ -19,8 +26,27 @@ const pending = computed(
       ),
     ),
 )
+const uid = useId()
+const collapsed = ref(new Map<string, boolean>())
+function folded(key: string, initial: boolean) {
+  return !search.value.trim() && filter.value === 'all' && (collapsed.value.get(key) ?? initial)
+}
 const groups = computed(() => {
-  const map = new Map<string, { label: string; slots: AC.Slot[] }>()
+  const map = new Map<
+    string,
+    {
+      label: string
+      slots: AC.Slot[]
+      collapsible: boolean
+      collapsed: boolean
+      layout: 'form' | 'key_value'
+    }
+  >()
+  const sections = new Map(
+    props.view.panel?.sections.flatMap((section) =>
+      section.fields.map((f) => [f.slot_uuid, section] as const),
+    ),
+  )
   const query = search.value.toLocaleLowerCase().trim()
   for (const slot of props.view.slots) {
     const d = slot.definition
@@ -32,8 +58,18 @@ const groups = computed(() => {
       (filter.value === 'pending' && !pending.value.has(d.key))
     )
       continue
-    if (!map.has(d.group)) map.set(d.group, { label: d.group_label, slots: [] })
-    map.get(d.group)!.slots.push(slot)
+    const group = sections.get(slot.slot_uuid)
+    if (props.view.panel && !group) continue
+    const id = group?.id ?? d.group
+    if (!map.has(id))
+      map.set(id, {
+        label: group?.title ?? d.group_label,
+        slots: [],
+        collapsible: group?.collapsible ?? false,
+        collapsed: group?.collapsed ?? false,
+        layout: group?.layout ?? 'key_value',
+      })
+    map.get(id)!.slots.push(slot)
   }
   return Array.from(map.entries())
 })
@@ -58,7 +94,7 @@ function start(s: AC.Slot, action: AC.Operation['action']) {
 }
 </script>
 <template>
-  <div class="ac-filter">
+  <div v-if="!view.panel || view.slots.length > 5 || search || filter !== 'all'" class="ac-filter">
     <input
       type="search"
       v-model="search"
@@ -74,8 +110,34 @@ function start(s: AC.Slot, action: AC.Operation['action']) {
     </select>
   </div>
   <section v-for="[key, group] in groups" :key="key" class="ac-group">
-    <h3>{{ group.label }}</h3>
-    <ul class="ac-list">
+    <h3
+      v-if="
+        !view.panel ||
+        group.collapsible ||
+        group.slots.length !== 1 ||
+        group.label !== group.slots[0]?.definition.label
+      "
+    >
+      <button
+        type="button"
+        v-if="group.collapsible && !search.trim() && filter === 'all'"
+        class="ac-fold"
+        data-test="collapse"
+        :aria-controls="uid + key"
+        :aria-expanded="!folded(key, group.collapsed)"
+        @click="collapsed.set(key, !folded(key, group.collapsed))"
+      >
+        {{ group.label }}
+        <span aria-hidden="true">{{ folded(key, group.collapsed) ? '＋' : '−' }}</span>
+      </button>
+      <template v-else>{{ group.label }}</template>
+    </h3>
+    <ul
+      v-show="!folded(key, group.collapsed)"
+      :id="uid + key"
+      class="ac-list"
+      :data-layout="group.layout"
+    >
       <li v-for="s in group.slots" :key="s.slot_uuid" class="ac-row" data-test="slot">
         <div class="ac-name">
           <strong>{{ s.definition.label }}</strong>
@@ -91,7 +153,9 @@ function start(s: AC.Slot, action: AC.Operation['action']) {
         </div>
         <div class="ac-actions">
           <button
-            v-for="action in actions(s).filter((a) => a === 'set' || a === 'update' || a === 'unlock')"
+            v-for="action in actions(s).filter(
+              (a) => a === 'set' || a === 'update' || a === 'unlock',
+            )"
             :key="action"
             type="button"
             :data-test="action"
@@ -137,7 +201,9 @@ function start(s: AC.Slot, action: AC.Operation['action']) {
             {{ t.readHistory }}
           </button>
           <button
-            v-for="action in actions(s).filter((a) => a === 'clear' || a === 'remove' || a === 'lock')"
+            v-for="action in actions(s).filter(
+              (a) => a === 'clear' || a === 'remove' || a === 'lock',
+            )"
             :key="action"
             type="button"
             :data-test="action"

@@ -1,0 +1,13 @@
+{
+  "contract": "powerx.agent-panel/v1",
+  "layer": "user",
+  "manifest_digest": "3f764831648a6bd9da80edd08797bd8c7d25622569563506a1fc24be21be18a1",
+  "expected_version": 0,
+  "items": [
+    {
+      "id": "demo.catalog.filters",
+      "order": 1,
+      "collapsed_sections": []
+    }
+  ]
+}

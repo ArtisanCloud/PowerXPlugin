@@ -1,0 +1,46 @@
+{
+  "protocol": {
+    "panel": {
+      "contract": "powerx.agent-panel/v1",
+      "version": "1.0.0",
+      "commit": "d531c626e0c406d8c335dad7a96facaea5c2b0d4",
+      "listingSHA256": "e248ca367bafff915f2098d642e21cc841d948d9051ba58a5b07afe16abe3a4d",
+      "schemaSHA256": "29589bc6e352324da91d60835d7b033f1cf528ba9ea9d7a765682e33c65096cb"
+    },
+    "context": {
+      "contract": "powerx.agent-context/v1",
+      "version": "1.0.2",
+      "commit": "1b8b25d91a06dc44d2c05bb44cfccd9e68eac439",
+      "listingSHA256": "c91b0b4f238de3ad283e6af1019ec1c5c77c19b1011a3ceafd5dd762ef804638",
+      "clientRulesSHA256": "dcebbb4ce14e7b091391dfb544034b162017c755f5f3acffa00803ce6223fcc0"
+    }
+  },
+  "go": {
+    "module": "github.com/ArtisanCloud/PowerXPlugin/framework/backend/go",
+    "tag": "framework/backend/go/v0.0.34-rc.1",
+    "version": "v0.0.34-rc.1",
+    "sum": "h1:jYwuYaopvtPL5VBEsudoJ4pQnRxlzcya9/2EEXQNb4o=",
+    "goModSum": "h1:Xmb97ZEMwaN9kaz32/7GHXR/oQESdc3ILbiCtOHh+2w="
+  },
+  "npm": {
+    "@artisan-cloud/plugin-framework-client": {
+      "version": "0.0.18-rc.1",
+      "tag": "next",
+      "integrity": "sha512-oBK2COAF3+rO4SFoN/m02Ito6fozu2Q1nnV9kigEEMEkvI6YJpkvPAyeM7ze082k+syEkX2VwBS9G60d2hJ0EQ==",
+      "sha256": "eb67a7d4ef1dde8ac5917cbda7766e491b4eb85efde750148ccc71e7984e51f3",
+      "bytes": 72385
+    },
+    "@artisan-cloud/plugin-framework-admin": {
+      "version": "0.0.18-rc.1",
+      "tag": "next",
+      "integrity": "sha512-hZdq+6pH2n1GWeVpEwQjZ+jl1F60xemkfva0GDEYwv2DYv4jycgVMg0wONEMWJCA6ydCKLAfZl8OuvxyQMtMwA==",
+      "sha256": "2c0f12e37958641392244d49b8099446212a149bd514093db82ffaf7c4502c5f",
+      "bytes": 103941
+    }
+  },
+  "baseline": {
+    "go": "v0.0.33",
+    "client": "0.0.17",
+    "admin": "0.0.17"
+  }
+}

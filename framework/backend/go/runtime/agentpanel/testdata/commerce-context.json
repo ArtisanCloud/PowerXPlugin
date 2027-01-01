@@ -1,0 +1,70 @@
+{
+  "contract": "powerx.agent-context/v1",
+  "definition_revision": "00000000-0000-4000-8000-000000000082",
+  "allow_dynamic": false,
+  "slots": [
+    {
+      "key": "limit",
+      "label": "返回数量",
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 50,
+      "required": false,
+      "group": "filters",
+      "group_label": "查询条件",
+      "policy": {
+        "editable": true,
+        "clearable": true,
+        "removable": false,
+        "lockable": true,
+        "confirmation": "manual_save",
+        "sources": [
+          "manual",
+          "conversation"
+        ]
+      }
+    },
+    {
+      "key": "state",
+      "label": "商品状态",
+      "type": "string",
+      "options": [
+        "draft",
+        "published"
+      ],
+      "required": false,
+      "group": "filters",
+      "group_label": "查询条件",
+      "policy": {
+        "editable": true,
+        "clearable": true,
+        "removable": false,
+        "lockable": true,
+        "confirmation": "manual_save",
+        "sources": [
+          "manual",
+          "conversation"
+        ]
+      }
+    },
+    {
+      "key": "in_stock",
+      "label": "仅看有货",
+      "type": "boolean",
+      "required": false,
+      "group": "filters",
+      "group_label": "查询条件",
+      "policy": {
+        "editable": true,
+        "clearable": true,
+        "removable": false,
+        "lockable": true,
+        "confirmation": "manual_save",
+        "sources": [
+          "manual",
+          "conversation"
+        ]
+      }
+    }
+  ]
+}

@@ -1,0 +1,42 @@
+{
+  "zh": {
+    "fields": {
+      "limit": "返回数量",
+      "state": "商品状态",
+      "in_stock": "有库存",
+      "note": "备注",
+      "full": "请填写便于团队核对的完整备注和补充信息",
+      "duration": "片长"
+    },
+    "reason": "按本次核对结果修订",
+    "option": [
+      "草稿",
+      "已发布"
+    ],
+    "project": "筛选条件",
+    "section": "补充说明",
+    "items": "已选内容",
+    "summary": "最近结果",
+    "entry": "第一项"
+  },
+  "en": {
+    "fields": {
+      "limit": "Result limit",
+      "state": "Item status",
+      "in_stock": "In stock",
+      "note": "Notes",
+      "full": "Full details and supporting information for everyone reviewing this item",
+      "duration": "Duration"
+    },
+    "reason": "Revised after review",
+    "option": [
+      "Draft",
+      "Published"
+    ],
+    "project": "Search criteria",
+    "section": "Additional details",
+    "items": "Selection",
+    "summary": "Latest results",
+    "entry": "First result"
+  }
+}

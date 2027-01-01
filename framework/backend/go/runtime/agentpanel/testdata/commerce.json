@@ -1,0 +1,97 @@
+{
+  "contract": "powerx.agent-panel/v1",
+  "version": "1.0.0",
+  "agent_key": "demo.shop",
+  "panels": [
+    {
+      "id": "demo.catalog.filters",
+      "title": {
+        "zh-CN": "查询条件",
+        "en": "Filters"
+      },
+      "order": 20,
+      "placement": "tracking",
+      "scope": "session",
+      "source": {
+        "skill_id": "demo.catalog.search",
+        "skill_version": "1.0.0",
+        "definition_revision": "00000000-0000-4000-8000-000000000082"
+      },
+      "when": [
+        "available"
+      ],
+      "sections": [
+        {
+          "id": "filters",
+          "title": {
+            "zh-CN": "商品筛选",
+            "en": "Product filters"
+          },
+          "layout": "key_value",
+          "collapsible": true,
+          "fields": [
+            {
+              "bind": "limit",
+              "widget": "number"
+            },
+            {
+              "bind": "state",
+              "widget": "select"
+            },
+            {
+              "bind": "in_stock",
+              "widget": "switch"
+            }
+          ]
+        }
+      ],
+      "data": [
+        {
+          "id": "matches",
+          "title": {
+            "zh-CN": "最近结果",
+            "en": "Latest results"
+          },
+          "capability": "demo.catalog.latest",
+          "widget": "table",
+          "columns": [
+            {
+              "key": "name",
+              "title": {
+                "zh-CN": "名称",
+                "en": "Name"
+              }
+            }
+          ],
+          "limit": 5
+        }
+      ],
+      "actions": [
+        {
+          "id": "again",
+          "label": {
+            "zh-CN": "重新查询",
+            "en": "Search again"
+          },
+          "kind": "skill",
+          "target": "demo.catalog.search",
+          "action": "list",
+          "inputs": [
+            {
+              "arg": "limit",
+              "bind": "limit"
+            },
+            {
+              "arg": "state",
+              "bind": "state"
+            },
+            {
+              "arg": "in_stock",
+              "bind": "in_stock"
+            }
+          ]
+        }
+      ]
+    }
+  ]
+}

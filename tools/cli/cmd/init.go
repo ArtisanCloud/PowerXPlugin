@@ -20,10 +20,10 @@ import (
 const (
 	defaultVersion          = "0.1.0"
 	defaultGoVersion        = "1.24"
-	defaultFrameworkVersion = "v0.0.32"
+	defaultFrameworkVersion = "v0.0.33"
 	schemaDependency        = "github.com/santhosh-tekuri/jsonschema/v5 v5.3.0"
-	defaultAdminVersion     = "0.0.16"
-	defaultClientVersion    = "0.0.16"
+	defaultAdminVersion     = "0.0.17"
+	defaultClientVersion    = "0.0.17"
 )
 
 func runInit(args []string) error {

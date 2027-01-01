@@ -33,6 +33,7 @@ type PackageSource struct {
 }
 
 type skillFrontmatter struct {
+	ContextContract    *runtime.ContextContract              `yaml:"context_contract"`
 	ID                 string                                `yaml:"id"`
 	Name               string                                `yaml:"name"`
 	Title              string                                `yaml:"title"`
@@ -99,7 +100,11 @@ func LoadPackageAt(packagePath string) (PackageSource, error) {
 	if err != nil {
 		return PackageSource{}, fmt.Errorf("output_schema: %w", err)
 	}
+	if _, declared := frontMap["context_contract"]; declared && fm.ContextContract == nil {
+		return PackageSource{}, runtime.NewError(runtime.ErrCodeManifestInvalid, "skill.context_contract.invalid")
+	}
 	manifest := runtime.PluginSkillManifest{
+		ContextContract:    fm.ContextContract,
 		SkillID:            strings.TrimSpace(fm.ID),
 		Provider:           strings.TrimSpace(fm.Provider),
 		Version:            firstNonEmptyString(fm.Version, "1.0.0"),

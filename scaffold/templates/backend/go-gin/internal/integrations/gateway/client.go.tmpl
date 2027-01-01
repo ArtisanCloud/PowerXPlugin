@@ -18,6 +18,7 @@ import (
 	"time"
 
 	frameworkgateway "github.com/ArtisanCloud/PowerXPlugin/framework/backend/go/gateway"
+	runtimeskills "github.com/ArtisanCloud/PowerXPlugin/framework/backend/go/runtime/skills"
 	"{{ .BackendModulePath }}/internal/capabilities"
 	"{{ .BackendModulePath }}/internal/config"
 	logger "{{ .BackendModulePath }}/internal/logger"
@@ -197,6 +198,7 @@ type AgentRecord struct {
 }
 
 type PluginSkillSyncParams struct {
+	ContextContract    *runtimeskills.ContextContract
 	PluginSkillID      string
 	PowerXSkillID      string
 	Version            string
@@ -1089,6 +1091,12 @@ func (c *Client) SyncPluginSkill(ctx context.Context, params PluginSkillSyncPara
 		"checksum":             normalizeSHA256Checksum(params.Checksum),
 		"source":               "plugin",
 		"sync_source":          "plugin_registry",
+	}
+	if params.ContextContract != nil {
+		if err := runtimeskills.ValidateContextInputs(params.ContextContract, params.InputSchema, params.ActionRequiredArgs, params.ActionOptionalArgs); err != nil {
+			return nil, err
+		}
+		body["context_contract"] = params.ContextContract
 	}
 	powerXSkillID := firstNonEmptyString(params.PowerXSkillID, params.PluginSkillID)
 	if strings.TrimSpace(powerXSkillID) == "" {

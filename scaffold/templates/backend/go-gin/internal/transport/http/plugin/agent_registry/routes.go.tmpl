@@ -219,17 +219,39 @@ func RegisterAPIRoutes(rg *gin.RouterGroup, deps *app.Deps) {
 }
 
 type skillRequest struct {
-	PluginSkillID  string `json:"plugin_skill_id"`
-	PowerXSkillID  string `json:"powerx_skill_id"`
-	Version        string `json:"version"`
-	Title          string `json:"title"`
-	Description    string `json:"description"`
-	IntentExamples any    `json:"intent_examples"`
-	InputSchema    any    `json:"input_schema"`
-	OutputSchema   any    `json:"output_schema"`
-	PromptSpec     any    `json:"prompt_spec"`
-	Executor       any    `json:"executor"`
-	Capability     string `json:"capability"`
+	ContextContract *runtimeskills.ContextContract `json:"context_contract"`
+	PluginSkillID   string                         `json:"plugin_skill_id"`
+	PowerXSkillID   string                         `json:"powerx_skill_id"`
+	Version         string                         `json:"version"`
+	Title           string                         `json:"title"`
+	Description     string                         `json:"description"`
+	IntentExamples  any                            `json:"intent_examples"`
+	InputSchema     any                            `json:"input_schema"`
+	OutputSchema    any                            `json:"output_schema"`
+	PromptSpec      any                            `json:"prompt_spec"`
+	Executor        any                            `json:"executor"`
+	Capability      string                         `json:"capability"`
+}
+
+// The registration API accepts context_contract only at the top level.
+// PromptSpec is used for internal storage by the existing registry model.
+func (r *skillRequest) UnmarshalJSON(raw []byte) error {
+	type wire skillRequest
+	var request wire
+	if err := json.Unmarshal(raw, &request); err != nil {
+		return err
+	}
+	if prompt, ok := request.PromptSpec.(map[string]any); ok {
+		if _, nested := prompt["context_contract"]; nested {
+			return errors.New("skill.context_contract.invalid")
+		}
+	}
+	declared, err := runtimeskills.ReadContextContract(raw)
+	if err != nil || (declared == nil) != (request.ContextContract == nil) {
+		return errors.New("skill.context_contract.invalid")
+	}
+	*r = skillRequest(request)
+	return nil
 }
 
 type agentRequest struct {
@@ -289,6 +311,15 @@ func (h *Handler) UpsertSkill(c *gin.Context) {
 	intentExamples := mustJSON(req.IntentExamples)
 	inputSchema := mustJSON(defaultObject(req.InputSchema))
 	outputSchema := mustJSON(defaultObject(req.OutputSchema))
+	if req.ContextContract != nil {
+		spec, ok := defaultObject(req.PromptSpec).(map[string]any)
+		if !ok || runtimeskills.ValidateContextInputs(req.ContextContract, req.InputSchema, spec["action_required_args"], spec["action_optional_args"]) != nil {
+			contracts.ResponseErrorWithReason(c, http.StatusBadRequest, "PLUGIN_SKILL_INVALID_REQUEST", "skill.context_contract.invalid")
+			return
+		}
+		spec["context_contract"] = req.ContextContract
+		req.PromptSpec = spec
+	}
 	promptSpec := mustJSON(defaultObject(req.PromptSpec))
 	executor := mustJSON(defaultExecutor(req.Executor, req.Capability))
 	checksum := checksumJSON(intentExamples, inputSchema, outputSchema, promptSpec, executor)
@@ -775,7 +806,13 @@ func (h *Handler) syncPluginSkill(c *gin.Context, item *dbm.PluginSkill) error {
 		return errors.New("skill registry is required")
 	}
 	_ = h.db(c).Model(item).Updates(map[string]any{"sync_status": dbm.SyncStatusPending, "sync_error_code": "", "sync_error_message": ""}).Error
+	contextContract, err := storedContextContract(item)
+	if err != nil {
+		markSkillFailed(h.db(c), item, "POWERX_SKILL_SYNC_FAILED", err.Error(), "")
+		return err
+	}
 	result, err := h.deps.CapabilityGateway.SyncPluginSkill(c.Request.Context(), gateway.PluginSkillSyncParams{
+		ContextContract:    contextContract,
 		PluginSkillID:      item.PluginSkillID,
 		PowerXSkillID:      item.PowerXSkillID,
 		Version:            item.Version,
@@ -791,7 +828,7 @@ func (h *Handler) syncPluginSkill(c *gin.Context, item *dbm.PluginSkill) error {
 		ResultPresentation: skillContractValue(item, "result_presentation"),
 		InputSchema:        jsonRaw(item.InputSchema),
 		OutputSchema:       jsonRaw(item.OutputSchema),
-		PromptSpec:         jsonRaw(item.PromptSpec),
+		PromptSpec:         publishedPromptSpec(item),
 		Executor:           jsonRaw(item.Executor),
 		Capability:         item.Capability,
 		Checksum:           item.Checksum,
@@ -1093,6 +1130,19 @@ func jsonRaw(raw datatypes.JSON) any {
 	return out
 }
 
+func publishedPromptSpec(item *dbm.PluginSkill) any {
+	spec := jsonRaw(item.PromptSpec)
+	if fields, ok := spec.(map[string]any); ok {
+		delete(fields, "context_contract")
+	}
+	return spec
+}
+
+// A package declaration and a manual registry entry must agree if both exist.
+func storedContextContract(item *dbm.PluginSkill) (*runtimeskills.ContextContract, error) {
+	return runtimeskills.ReadContextContract(item.FrontmatterJSON, item.PromptSpec)
+}
+
 func skillContractValue(item *dbm.PluginSkill, key string) any {
 	key = strings.TrimSpace(key)
 	if item == nil || key == "" {
@@ -1172,6 +1222,10 @@ func validateTemplateSkillManifest(manifest runtimeskills.PluginSkillManifest) e
 		if strings.TrimSpace(value) == "" {
 			return fmt.Errorf("%s is required", field)
 		}
+	}
+	if manifest.ContextContract != nil {
+		// Registration identity rewriting must not invalidate a pinned declaration.
+		return runtimeskills.ValidateManifest(manifest)
 	}
 	if strings.TrimSpace(manifest.Executor.Type) != "capability" {
 		return fmt.Errorf("executor.type must be capability")

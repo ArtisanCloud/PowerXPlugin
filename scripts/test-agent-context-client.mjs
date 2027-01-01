@@ -1,7 +1,10 @@
 // Offline HTTP recordings and authenticated realtime subscription harness.
 import assert from 'node:assert/strict'
 import { readFile } from 'node:fs/promises'
-import { build } from 'esbuild'
+import { createRequire } from 'node:module'
+
+const require = createRequire(new URL('../skeleton/web-admin/nuxt/package.json', import.meta.url))
+const { build } = require('esbuild')
 
 const fixtures = 'framework/backend/go/runtime/agentcontext/testdata/'
 const sample = async (name) => JSON.parse(await readFile(fixtures + name + '.json', 'utf8'))

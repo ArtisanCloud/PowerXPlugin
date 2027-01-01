@@ -4,13 +4,12 @@ import assert from 'node:assert/strict'
 import fs from 'node:fs'
 import { dirname, resolve } from 'node:path'
 import { createRequire } from 'node:module'
-import { build } from 'esbuild'
-import { parse, compileScript } from '@vue/compiler-sfc'
 
-// The Skeleton owns the Playwright dependency and browser revision.
-const { chromium } = createRequire(new URL('../skeleton/web-admin/nuxt/package.json', import.meta.url))(
-  '@playwright/test',
-)
+// Keep the compiler, browser and native esbuild binary on the same Skeleton lock.
+const require = createRequire(new URL('../skeleton/web-admin/nuxt/package.json', import.meta.url))
+const { build } = require('esbuild')
+const { chromium } = require('@playwright/test')
+const { parse, compileScript } = require('@vue/compiler-sfc')
 const root = resolve('framework/frontend/nuxt/framework-admin/layer/app/components/powerx/agent-context')
 const load = (p) => JSON.parse(fs.readFileSync(p, 'utf8'))
 const data = (n) => load('framework/backend/go/runtime/agentcontext/testdata/' + n + '.json')
@@ -69,7 +68,10 @@ const script = await build({
   write: false,
   format: 'iife',
   platform: 'browser',
-  alias: { 'context-client': resolve('framework/frontend/nuxt/framework-client') },
+  alias: {
+    'context-client': resolve('framework/frontend/nuxt/framework-client'),
+    vue: require.resolve('vue/dist/vue.runtime.esm-bundler.js'),
+  },
   plugins: [
     {
       name: 'sfc',

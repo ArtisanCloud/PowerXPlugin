@@ -1,0 +1,298 @@
+.px-agent-context {
+  container: agent-context / inline-size;
+  color-scheme: light dark;
+  --ac-bg: light-dark(#ffffff, #101923);
+  --ac-ink: light-dark(#182939, #f2f6fc);
+  --ac-muted: light-dark(#485d70, #bdcbd9);
+  --ac-line: light-dark(#b4c5d1, #546a7f);
+  --ac-subtle: light-dark(#f2f6f9, #1c2b3b);
+  --ac-brand: light-dark(#065f55, #99f6e4);
+  --ac-active: light-dark(#e1f5ef, #133e3b);
+  --ac-danger: light-dark(#972f12, #ffcaad);
+  --ac-warn: light-dark(#fff3e7, #45281d);
+  --ac-ring: light-dark(#1065b1, #8acaff);
+  font: inherit;
+  font-size: 0.9375rem;
+  line-height: 1.55;
+  overflow-wrap: anywhere;
+  color: var(--ac-ink);
+  background: var(--ac-bg);
+  min-width: 0;
+  text-align: start;
+}
+.dark .px-agent-context[data-theme='auto'],
+.px-agent-context[data-theme='dark'] {
+  color-scheme: dark;
+}
+.light .px-agent-context[data-theme='auto'],
+.px-agent-context[data-theme='light'] {
+  color-scheme: light;
+}
+.px-agent-context :where(*, *::before, *::after) {
+  box-sizing: border-box;
+}
+.px-agent-context :is(h2, h3, p, ul) {
+  margin: 0;
+  padding: 0;
+}
+.px-agent-context :is(h2, h3, strong) {
+  font-weight: 650;
+  color: var(--ac-ink);
+}
+.px-agent-context h2 {
+  font-size: 1.125rem;
+  line-height: 1.4;
+}
+.px-agent-context h3 {
+  font-size: 1rem;
+  line-height: 1.5;
+}
+.px-agent-context :is(input:not([type='checkbox']), select, button, textarea) {
+  font: inherit;
+  font-size: 0.875rem;
+  line-height: 1.35;
+  background: var(--ac-bg);
+  color: var(--ac-ink);
+  border: 1px solid var(--ac-line);
+  border-radius: 0.5rem;
+  padding: 0.5rem 0.7rem;
+  min-height: 2.45rem;
+  min-width: 0;
+  max-width: 100%;
+}
+.px-agent-context :is(input, textarea)::placeholder {
+  color: var(--ac-muted);
+  opacity: 1;
+}
+.px-agent-context button {
+  cursor: pointer;
+  white-space: normal;
+  font-weight: 550;
+}
+.px-agent-context button:hover:not(:disabled) {
+  background: var(--ac-subtle);
+  border-color: var(--ac-brand);
+  color: var(--ac-ink);
+}
+.px-agent-context :is(button, input, select, textarea, h3):focus-visible {
+  outline: 3px solid var(--ac-ring);
+  outline-offset: 2px;
+}
+.px-agent-context :is(input, button, textarea, select):disabled {
+  cursor: not-allowed;
+  opacity: 1;
+  color: var(--ac-muted);
+  background: var(--ac-subtle);
+}
+.px-agent-context input[type='checkbox'] {
+  accent-color: var(--ac-brand);
+  width: 1.15rem;
+  height: 1.15rem;
+  vertical-align: middle;
+  margin: 0 0.5rem 0 0;
+}
+.px-agent-context button.ac-primary:not(:disabled) {
+  color: var(--ac-bg);
+  background: var(--ac-brand);
+  border-color: var(--ac-brand);
+}
+.px-agent-context button.ac-primary:hover:not(:disabled) {
+  box-shadow: inset 0 0 0 2px var(--ac-bg);
+  color: var(--ac-bg);
+  background: var(--ac-brand);
+}
+.px-agent-context .ac-heading,
+.px-agent-context .ac-actions,
+.px-agent-context .ac-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+  justify-content: space-between;
+}
+.px-agent-context > .ac-heading {
+  margin-block-end: 0.75rem;
+}
+.px-agent-context .ac-layout {
+  display: grid;
+  grid-template-columns: minmax(7rem, 18%) minmax(0, 1fr);
+  align-items: start;
+  gap: 1rem;
+}
+.px-agent-context .ac-tabs {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+.px-agent-context .ac-tabs button {
+  text-align: start;
+  border-color: transparent;
+  background: var(--ac-bg);
+  color: var(--ac-muted);
+}
+.px-agent-context .ac-tabs button[aria-selected='true'] {
+  background: var(--ac-active);
+  color: var(--ac-brand);
+  font-weight: 650;
+}
+.px-agent-context .ac-count {
+  margin-inline-start: 0.4em;
+  font-variant-numeric: tabular-nums;
+}
+.px-agent-context .ac-actions {
+  justify-content: flex-start;
+  gap: 0.35rem;
+}
+.px-agent-context .ac-actions button:not(.ac-primary) {
+  font-size: 0.8125rem;
+}
+.px-agent-context .ac-actions.ac-secondary {
+  flex: 1 0 100%;
+  justify-content: flex-end;
+  padding-block-start: 0.25rem;
+}
+.px-agent-context .ac-name {
+  flex: 1 1 10rem;
+}
+.px-agent-context .ac-name p {
+  font-variant-numeric: tabular-nums;
+  margin-top: 0.16rem;
+}
+.px-agent-context .ac-name span {
+  margin-inline-start: 0.45rem;
+  font-size: 0.8125rem;
+}
+.px-agent-context .ac-row {
+  padding: 0.85rem 0;
+}
+.px-agent-context .ac-list {
+  list-style: none;
+}
+.px-agent-context .ac-list li + li {
+  border-top: 1px solid var(--ac-line);
+}
+.px-agent-context .ac-group h3 {
+  border-bottom: 1px solid var(--ac-line);
+  padding: 0.8rem 0 0.5rem;
+}
+.px-agent-context .ac-filter {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) minmax(6.5rem, auto);
+  gap: 0.5rem;
+}
+.px-agent-context .ac-filter :is(input, select) {
+  width: 100%;
+  height: 2.5rem;
+}
+.px-agent-context .ac-filter select {
+  padding-inline-end: 1.4rem;
+}
+.px-agent-context .ac-tag,
+.px-agent-context .ac-muted {
+  color: var(--ac-muted);
+  font-size: 0.875rem;
+}
+.px-agent-context .ac-tag {
+  display: inline-block;
+  background: var(--ac-subtle);
+  padding: 0.1rem 0.45rem;
+  border-radius: 0.35rem;
+}
+.px-agent-context .ac-warning,
+.px-agent-context .ac-note {
+  margin-block: 0 0.7rem;
+  padding: 0.6rem 0.8rem;
+  border-radius: 0.5rem;
+}
+.px-agent-context .ac-note {
+  background: var(--ac-active);
+  color: var(--ac-brand);
+}
+.px-agent-context .ac-warning {
+  background: var(--ac-warn);
+  color: var(--ac-danger);
+}
+.px-agent-context .ac-danger {
+  color: var(--ac-danger);
+}
+.px-agent-context .ac-empty {
+  padding: 1.25rem 0;
+  text-align: center;
+}
+.px-agent-context .ac-field,
+.px-agent-context .ac-editor,
+.px-agent-context .ac-suggestion,
+.px-agent-context .ac-decision {
+  display: grid;
+  gap: 0.55rem;
+}
+.px-agent-context .ac-field {
+  grid-template-columns: minmax(0, 1fr);
+  gap: 0.25rem;
+}
+.px-agent-context .ac-editor {
+  max-width: 39rem;
+  gap: 0.85rem;
+}
+.px-agent-context .ac-editor textarea {
+  resize: vertical;
+}
+.px-agent-context .ac-change {
+  border: 1px solid var(--ac-line);
+  border-radius: 0.75rem;
+  margin-block-end: 0.8rem;
+  overflow: hidden;
+}
+.px-agent-context .ac-suggestion,
+.px-agent-context .ac-decision {
+  padding: 0.8rem;
+}
+.px-agent-context .ac-decision {
+  background: var(--ac-subtle);
+  border-top: 1px solid var(--ac-line);
+}
+.px-agent-context .ac-decision .ac-actions > span {
+  margin-inline-end: auto;
+  font-size: 0.875rem;
+}
+.px-agent-context .ac-change .ac-actions {
+  gap: 0.45rem;
+}
+@container agent-context (max-width: 43rem) {
+  .px-agent-context .ac-layout {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 0.7rem;
+  }
+  .px-agent-context .ac-tabs {
+    display: grid;
+    grid-auto-flow: column;
+    grid-auto-columns: minmax(0, 1fr);
+    gap: 0.25rem;
+  }
+  .px-agent-context .ac-tabs button {
+    text-align: center;
+    padding: 0.4rem 0.2rem;
+  }
+  .px-agent-context .ac-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .px-agent-context .ac-name {
+    flex: auto;
+  }
+  .px-agent-context .ac-actions button {
+    min-height: 2.7rem;
+  }
+  .px-agent-context .ac-actions.ac-secondary {
+    flex: auto;
+    justify-content: flex-start;
+  }
+}
+@container agent-context (max-width: 21rem) {
+  .px-agent-context .ac-filter {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .px-agent-context .ac-tabs button {
+    font-size: 0.8125rem;
+  }
+}

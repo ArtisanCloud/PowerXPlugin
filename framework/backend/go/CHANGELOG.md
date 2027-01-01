@@ -1,5 +1,11 @@
 # Go Framework 发布记录
 
+## v0.0.33 — 2027-01-01
+
+- 提供可选的 Skill `context_contract`、字段和候选管理、证据、历史修订、冻结快照、事务存储接口与一致性测试。
+- 按 Core 034 v1.0.2 冻结契约校验。首次全部或部分放弃候选保留事实版本 0，返回完整候选，不增加历史修订。人工保存须产生正修订。
+- `runtime/powerx/agentcontext` 从 `completed` 调用的 `result` 解包，校验 STS、路由证据和目标资源。接入步骤见[034 指南](../../../docs/guides/features/034-agent-project-context/guide.md)。
+
 ## v0.0.26 — 2026-10-19
 
 发布模块 tag 为 `framework/backend/go/v0.0.26`。发布状态与正式依赖验证见本版本发布记录。

@@ -9,6 +9,8 @@
 
 工作站调度适配使用 `@artisan-cloud/plugin-framework-admin@0.0.16` 与 `@artisan-cloud/plugin-framework-client@0.0.16`，配套 CLI 为 `v1.0.7`。参见[开发运行目标](../../docs/ops/dev-runtime.md)。
 
+[034 项目上下文](../../docs/guides/features/034-agent-project-context/guide.md) 使用 `@artisan-cloud/plugin-framework-client@0.0.17` 和 `@artisan-cloud/plugin-framework-admin@0.0.17`，配套 Go Framework `v0.0.33`。两个前端包须一起升级。
+
 在 monorepo 内调试本地 Layer 时，可在执行 `px-plugin init` 前设置 `POWERXPLUGIN_USE_LOCAL_FRONTEND=1`，此时脚手架会写入 file: 引用；若 unset，则默认指向 npm 版本。开发工具、workspace 示例仍保留在 `sdk/`，但必须显式依赖此框架层。
 
 ## Scheduler Client

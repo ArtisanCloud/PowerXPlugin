@@ -1,0 +1,29 @@
+{
+  "contract": "powerx.agent-context/v1",
+  "definition_revision": "00000000-0000-4000-8000-000000000091",
+  "allow_dynamic": true,
+  "slots": [
+    {
+      "key": "duration",
+      "label": "片长",
+      "type": "integer",
+      "unit": "second",
+      "minimum": 1,
+      "group": "production",
+      "group_label": "制作要求",
+      "required": true,
+      "policy": {
+        "editable": true,
+        "clearable": true,
+        "removable": false,
+        "lockable": true,
+        "confirmation": "manual_save",
+        "sources": [
+          "manual",
+          "attachment",
+          "conversation"
+        ]
+      }
+    }
+  ]
+}

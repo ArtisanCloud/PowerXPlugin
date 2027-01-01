@@ -1,0 +1,1306 @@
+{
+  "contract": "powerx.agent-context/v1",
+  "operations": {
+    "OpenContext": {
+      "capability": "<plugin_id>.agent_context.OpenContext",
+      "grant": "agent_context:manage",
+      "human_required": true,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./context.schema.json#/$defs/Open"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./context.schema.json"
+      }
+    },
+    "GetContext": {
+      "capability": "<plugin_id>.agent_context.GetContext",
+      "grant": "agent_context:read",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          }
+        },
+        "required": [
+          "contract",
+          "scope"
+        ]
+      },
+      "output": {
+        "$ref": "./context.schema.json"
+      }
+    },
+    "ListSlots": {
+      "capability": "<plugin_id>.agent_context.ListSlots",
+      "grant": "agent_context:read",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          }
+        },
+        "required": [
+          "contract",
+          "scope"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "./slot.schema.json"
+            },
+            "minItems": 0,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "next_cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "items"
+        ]
+      }
+    },
+    "GetSlot": {
+      "capability": "<plugin_id>.agent_context.GetSlot",
+      "grant": "agent_context:read",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "slot_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "slot_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./slot.schema.json"
+      }
+    },
+    "RegisterEvidence": {
+      "capability": "<plugin_id>.agent_context.RegisterEvidence",
+      "grant": "agent_context:propose",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./register-source.schema.json"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./evidence.schema.json"
+      }
+    },
+    "GetEvidence": {
+      "capability": "<plugin_id>.agent_context.GetEvidence",
+      "grant": "agent_context:evidence",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "evidence_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "evidence_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./evidence.schema.json"
+      }
+    },
+    "ProposeChange": {
+      "capability": "<plugin_id>.agent_context.ProposeChange",
+      "grant": "agent_context:propose",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./changeset.schema.json#/$defs/Proposal"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./changeset.schema.json"
+      }
+    },
+    "ListChanges": {
+      "capability": "<plugin_id>.agent_context.ListChanges",
+      "grant": "agent_context:read",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          },
+          "pending_only": {
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "contract",
+          "scope"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "./changeset.schema.json"
+            },
+            "minItems": 0,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "next_cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "items"
+        ]
+      }
+    },
+    "GetChange": {
+      "capability": "<plugin_id>.agent_context.GetChange",
+      "grant": "agent_context:read",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "change_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "change_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./changeset.schema.json"
+      }
+    },
+    "EditChange": {
+      "capability": "<plugin_id>.agent_context.EditChange",
+      "grant": "agent_context:propose",
+      "human_required": true,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "change_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./changeset.schema.json#/$defs/Edit"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "change_uuid",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./changeset.schema.json"
+      }
+    },
+    "DecideChange": {
+      "capability": "<plugin_id>.agent_context.DecideChange",
+      "grant": "agent_context:decide",
+      "human_required": true,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "change_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./changeset.schema.json#/$defs/Decision"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "change_uuid",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./receipt.schema.json"
+      }
+    },
+    "SaveManual": {
+      "capability": "<plugin_id>.agent_context.SaveManual",
+      "grant": "agent_context:write",
+      "human_required": true,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./changeset.schema.json#/$defs/Manual"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./receipt.schema.json#/$defs/Manual"
+      }
+    },
+    "ListRevisions": {
+      "capability": "<plugin_id>.agent_context.ListRevisions",
+      "grant": "agent_context:history",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100,
+            "default": 25
+          },
+          "slot_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "scope"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "./revision.schema.json"
+            },
+            "minItems": 0,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "next_cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "items"
+        ]
+      }
+    },
+    "GetRevision": {
+      "capability": "<plugin_id>.agent_context.GetRevision",
+      "grant": "agent_context:history",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "revision_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "revision_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./revision.schema.json"
+      }
+    },
+    "FreezeRun": {
+      "capability": "<plugin_id>.agent_context.FreezeRun",
+      "grant": "agent_context:execute",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./freeze.schema.json"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./snapshot.schema.json"
+      }
+    },
+    "GetSnapshot": {
+      "capability": "<plugin_id>.agent_context.GetSnapshot",
+      "grant": "agent_context:history",
+      "human_required": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "scope": {
+            "type": "object",
+            "additionalProperties": false,
+            "properties": {
+              "project_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "context_uuid": {
+                "type": "string",
+                "format": "uuid",
+                "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+              },
+              "business_ref": {
+                "type": "object",
+                "additionalProperties": false,
+                "properties": {
+                  "plugin_id": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_type": {
+                    "type": "string",
+                    "maxLength": 128,
+                    "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+                  },
+                  "object_id": {
+                    "type": "string",
+                    "minLength": 1,
+                    "maxLength": 256
+                  }
+                },
+                "required": [
+                  "plugin_id",
+                  "object_type",
+                  "object_id"
+                ]
+              }
+            },
+            "required": [
+              "project_uuid",
+              "context_uuid",
+              "business_ref"
+            ]
+          },
+          "snapshot_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "scope",
+          "snapshot_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./snapshot.schema.json"
+      }
+    }
+  }
+}

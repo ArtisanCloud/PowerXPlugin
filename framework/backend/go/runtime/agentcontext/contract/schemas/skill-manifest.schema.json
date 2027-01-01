@@ -1,0 +1,55 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "skill-manifest.schema.json",
+  "title": "skill-manifest",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "contract": {
+      "const": "powerx.agent-context/v1"
+    },
+    "definition_revision": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "slots": {
+      "type": "array",
+      "items": {
+        "allOf": [
+          {
+            "$ref": "./slot.schema.json#/$defs/Definition"
+          },
+          {
+            "properties": {
+              "policy": {
+                "properties": {
+                  "removable": {
+                    "const": false
+                  }
+                }
+              }
+            }
+          }
+        ]
+      },
+      "minItems": 1,
+      "maxItems": 256,
+      "uniqueItems": true
+    },
+    "allow_dynamic": {
+      "type": "boolean"
+    },
+    "validator_capability": {
+      "type": "string",
+      "maxLength": 128,
+      "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+    }
+  },
+  "required": [
+    "contract",
+    "definition_revision",
+    "slots",
+    "allow_dynamic"
+  ]
+}

@@ -1,6 +1,7 @@
 package skills
 
 import (
+	"reflect"
 	"sort"
 	"sync"
 )
@@ -9,6 +10,14 @@ type Registry struct {
 	mu        sync.RWMutex
 	byKey     map[string]PluginSkillManifest
 	executors map[string]ExecutorHandler
+}
+
+func copyContract(m PluginSkillManifest) PluginSkillManifest {
+	if m.ContextContract != nil {
+		c := m.ContextContract.Clone()
+		m.ContextContract = &c
+	}
+	return m
 }
 
 func NewRegistry() *Registry {
@@ -28,7 +37,14 @@ func (r *Registry) RegisterManifest(m PluginSkillManifest) error {
 	if _, exists := r.byKey[key]; exists {
 		return NewError(ErrCodeDuplicateManifest, "duplicate skill_id and version: "+key)
 	}
-	r.byKey[key] = m
+	if m.ContextContract != nil {
+		for _, old := range r.byKey {
+			if old.ContextContract != nil && old.ContextContract.DefinitionRevision == m.ContextContract.DefinitionRevision && !reflect.DeepEqual(old.ContextContract, m.ContextContract) {
+				return NewError(ErrCodeManifestInvalid, "skill.context_contract.revision_conflict")
+			}
+		}
+	}
+	r.byKey[key] = copyContract(m)
 	return nil
 }
 
@@ -43,7 +59,7 @@ func (r *Registry) List() []PluginSkillManifest {
 	defer r.mu.RUnlock()
 	items := make([]PluginSkillManifest, 0, len(r.byKey))
 	for _, m := range r.byKey {
-		items = append(items, m)
+		items = append(items, copyContract(m))
 	}
 	sort.Slice(items, func(i, j int) bool {
 		if items[i].SkillID == items[j].SkillID {
@@ -59,7 +75,7 @@ func (r *Registry) Get(skillID, version string) (PluginSkillManifest, bool) {
 	defer r.mu.RUnlock()
 	if version != "" {
 		m, ok := r.byKey[skillID+"@"+version]
-		return m, ok
+		return copyContract(m), ok
 	}
 	var latest PluginSkillManifest
 	found := false
@@ -72,7 +88,7 @@ func (r *Registry) Get(skillID, version string) (PluginSkillManifest, bool) {
 			found = true
 		}
 	}
-	return latest, found
+	return copyContract(latest), found
 }
 
 func (r *Registry) Schema(skillID, version string) (PluginSkillSchema, bool) {
@@ -81,9 +97,10 @@ func (r *Registry) Schema(skillID, version string) (PluginSkillSchema, bool) {
 		return PluginSkillSchema{}, false
 	}
 	return PluginSkillSchema{
-		SkillID:      m.SkillID,
-		Version:      m.Version,
-		InputSchema:  m.InputSchema,
-		OutputSchema: m.OutputSchema,
+		ContextContract: m.ContextContract,
+		SkillID:         m.SkillID,
+		Version:         m.Version,
+		InputSchema:     m.InputSchema,
+		OutputSchema:    m.OutputSchema,
 	}, true
 }

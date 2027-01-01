@@ -1,0 +1,51 @@
+{
+  "contract": "powerx.agent-context/v1",
+  "definition_revision": "00000000-0000-4000-8000-000000000006",
+  "allow_dynamic": true,
+  "slots": [
+    {
+      "key": "departure_interval",
+      "label": "离场间隔",
+      "type": "integer",
+      "unit": "second",
+      "minimum": 1,
+      "group": "movement",
+      "group_label": "运行条件",
+      "required": true,
+      "policy": {
+        "editable": true,
+        "clearable": true,
+        "removable": false,
+        "lockable": true,
+        "confirmation": "review",
+        "sources": [
+          "manual",
+          "attachment",
+          "conversation"
+        ]
+      }
+    },
+    {
+      "key": "taxi_speed",
+      "label": "直线滑行速度",
+      "type": "integer",
+      "unit": "knot",
+      "minimum": 1,
+      "group": "movement",
+      "group_label": "运行条件",
+      "required": true,
+      "policy": {
+        "editable": true,
+        "clearable": true,
+        "removable": false,
+        "lockable": true,
+        "confirmation": "review",
+        "sources": [
+          "manual",
+          "attachment",
+          "conversation"
+        ]
+      }
+    }
+  ]
+}

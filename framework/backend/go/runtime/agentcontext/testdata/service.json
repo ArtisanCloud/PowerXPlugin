@@ -1,0 +1,542 @@
+{
+  "GetProject": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "project_uuid": "00000000-0000-4000-8000-000000000003"
+    },
+    "output": {
+      "name": "合成研究项目",
+      "business_ref": {
+        "plugin_id": "demo.lab",
+        "object_type": "project",
+        "object_id": "DEMO-01"
+      },
+      "project_uuid": "00000000-0000-4000-8000-000000000003",
+      "tenant_uuid": "00000000-0000-4000-8000-000000000001",
+      "owner_uuid": "00000000-0000-4000-8000-000000000002",
+      "status": "active",
+      "version": 1,
+      "created_at": "2026-12-31T00:00:00Z",
+      "updated_at": "2026-12-31T00:00:00Z"
+    }
+  },
+  "BindSession": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "project_uuid": "00000000-0000-4000-8000-000000000003",
+      "idempotency_key": "00000000-0000-4000-8000-000000000104",
+      "body": {
+        "session_kind": "service",
+        "session_uuid": "00000000-0000-4000-8000-000000000061",
+        "expected_binding_version": 0
+      }
+    },
+    "output": {
+      "session_kind": "service",
+      "session_uuid": "00000000-0000-4000-8000-000000000061",
+      "project_uuid": "00000000-0000-4000-8000-000000000003",
+      "version": 1
+    }
+  },
+  "GetContext": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "context_uuid": "00000000-0000-4000-8000-000000000005"
+    },
+    "output": {
+      "skill_id": "demo.capacity",
+      "definition_revision": "00000000-0000-4000-8000-000000000006",
+      "tenant_uuid": "00000000-0000-4000-8000-000000000001",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "owner": {
+        "scope": "object",
+        "project_uuid": "00000000-0000-4000-8000-000000000003"
+      },
+      "authority": "plugin",
+      "revision": 7,
+      "skill_version": "1.0.0"
+    }
+  },
+  "ListSlots": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "context_uuid": "00000000-0000-4000-8000-000000000005"
+    },
+    "output": {
+      "items": [
+        {
+          "context_uuid": "00000000-0000-4000-8000-000000000005",
+          "slot_uuid": "00000000-0000-4000-8000-000000000011",
+          "definition": {
+            "key": "departure_interval",
+            "label": "离场间隔",
+            "type": "integer",
+            "unit": "second",
+            "minimum": 1,
+            "group": "movement",
+            "group_label": "运行条件",
+            "required": true,
+            "policy": {
+              "editable": true,
+              "clearable": true,
+              "removable": false,
+              "lockable": true,
+              "confirmation": "review",
+              "sources": [
+                "manual",
+                "attachment",
+                "conversation"
+              ]
+            }
+          },
+          "origin": "skill",
+          "state": "confirmed",
+          "version": 3,
+          "locked": false,
+          "value": 120,
+          "evidence_uuids": [
+            "00000000-0000-4000-8000-000000000026"
+          ],
+          "updated_at": "2026-12-31T00:00:00Z"
+        },
+        {
+          "context_uuid": "00000000-0000-4000-8000-000000000005",
+          "slot_uuid": "00000000-0000-4000-8000-000000000012",
+          "definition": {
+            "key": "taxi_speed",
+            "label": "直线滑行速度",
+            "type": "integer",
+            "unit": "knot",
+            "minimum": 1,
+            "group": "movement",
+            "group_label": "运行条件",
+            "required": true,
+            "policy": {
+              "editable": true,
+              "clearable": true,
+              "removable": false,
+              "lockable": true,
+              "confirmation": "review",
+              "sources": [
+                "manual",
+                "attachment",
+                "conversation"
+              ]
+            }
+          },
+          "origin": "skill",
+          "state": "confirmed",
+          "version": 3,
+          "locked": false,
+          "value": 20,
+          "evidence_uuids": [
+            "00000000-0000-4000-8000-000000000026"
+          ],
+          "updated_at": "2026-12-31T00:00:00Z"
+        }
+      ]
+    }
+  },
+  "GetSlot": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "slot_uuid": "00000000-0000-4000-8000-000000000011"
+    },
+    "output": {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "slot_uuid": "00000000-0000-4000-8000-000000000011",
+      "definition": {
+        "key": "departure_interval",
+        "label": "离场间隔",
+        "type": "integer",
+        "unit": "second",
+        "minimum": 1,
+        "group": "movement",
+        "group_label": "运行条件",
+        "required": true,
+        "policy": {
+          "editable": true,
+          "clearable": true,
+          "removable": false,
+          "lockable": true,
+          "confirmation": "review",
+          "sources": [
+            "manual",
+            "attachment",
+            "conversation"
+          ]
+        }
+      },
+      "origin": "skill",
+      "state": "confirmed",
+      "version": 3,
+      "locked": false,
+      "value": 120,
+      "evidence_uuids": [
+        "00000000-0000-4000-8000-000000000026"
+      ],
+      "updated_at": "2026-12-31T00:00:00Z"
+    }
+  },
+  "RegisterEvidence": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "idempotency_key": "00000000-0000-4000-8000-000000000111",
+      "body": {
+        "source": {
+          "kind": "conversation",
+          "session_uuid": "00000000-0000-4000-8000-000000000061",
+          "message_uuid": "00000000-0000-4000-8000-000000000025"
+        }
+      }
+    },
+    "output": {
+      "evidence_uuid": "00000000-0000-4000-8000-000000000007",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "captured_at": "2026-12-31T00:00:00Z",
+      "visibility": "private",
+      "captured_by": "00000000-0000-4000-8000-000000000062",
+      "source": {
+        "kind": "conversation",
+        "session_uuid": "00000000-0000-4000-8000-000000000061",
+        "message_uuid": "00000000-0000-4000-8000-000000000025"
+      }
+    }
+  },
+  "GetEvidence": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "evidence_uuid": "00000000-0000-4000-8000-000000000007"
+    },
+    "output": {
+      "evidence_uuid": "00000000-0000-4000-8000-000000000007",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "captured_at": "2026-12-31T00:00:00Z",
+      "visibility": "private",
+      "captured_by": "00000000-0000-4000-8000-000000000062",
+      "source": {
+        "kind": "conversation",
+        "session_uuid": "00000000-0000-4000-8000-000000000061",
+        "message_uuid": "00000000-0000-4000-8000-000000000025"
+      }
+    }
+  },
+  "ProposeChange": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "idempotency_key": "00000000-0000-4000-8000-000000000113",
+      "body": {
+        "expected_revision": 7,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "operations": [
+          {
+            "slot_key": "departure_interval",
+            "action": "update",
+            "expected_version": 3,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 90,
+            "unit": "second"
+          },
+          {
+            "slot_key": "taxi_speed",
+            "action": "update",
+            "expected_version": 3,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 18,
+            "unit": "knot"
+          }
+        ]
+      }
+    },
+    "output": {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "owner_uuid": "00000000-0000-4000-8000-000000000062",
+      "change_uuid": "00000000-0000-4000-8000-000000000008",
+      "version": 1,
+      "base_revision": 7,
+      "definition_revision": "00000000-0000-4000-8000-000000000006",
+      "expires_at": "2026-12-31T00:30:00Z",
+      "origin": "conversation",
+      "items": [
+        {
+          "item_uuid": "00000000-0000-4000-8000-000000000013",
+          "operation": {
+            "slot_key": "departure_interval",
+            "action": "update",
+            "expected_version": 3,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 90,
+            "unit": "second"
+          },
+          "status": "pending",
+          "impacts": [
+            "capacity"
+          ],
+          "previous_value": 120
+        },
+        {
+          "item_uuid": "00000000-0000-4000-8000-000000000014",
+          "operation": {
+            "slot_key": "taxi_speed",
+            "action": "update",
+            "expected_version": 3,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 18,
+            "unit": "knot"
+          },
+          "status": "pending",
+          "impacts": [],
+          "previous_value": 20
+        }
+      ]
+    }
+  },
+  "GetChange": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "change_uuid": "00000000-0000-4000-8000-000000000008"
+    },
+    "output": {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "owner_uuid": "00000000-0000-4000-8000-000000000062",
+      "change_uuid": "00000000-0000-4000-8000-000000000008",
+      "version": 1,
+      "base_revision": 7,
+      "definition_revision": "00000000-0000-4000-8000-000000000006",
+      "expires_at": "2026-12-31T00:30:00Z",
+      "origin": "conversation",
+      "items": [
+        {
+          "item_uuid": "00000000-0000-4000-8000-000000000013",
+          "operation": {
+            "slot_key": "departure_interval",
+            "action": "update",
+            "expected_version": 3,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 90,
+            "unit": "second"
+          },
+          "status": "pending",
+          "impacts": [
+            "capacity"
+          ],
+          "previous_value": 120
+        },
+        {
+          "item_uuid": "00000000-0000-4000-8000-000000000014",
+          "operation": {
+            "slot_key": "taxi_speed",
+            "action": "update",
+            "expected_version": 3,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 18,
+            "unit": "knot"
+          },
+          "status": "pending",
+          "impacts": [],
+          "previous_value": 20
+        }
+      ]
+    }
+  },
+  "FreezeRun": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "idempotency_key": "00000000-0000-4000-8000-000000000121",
+      "body": {
+        "expected_revision": 8,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "run_uuid": "00000000-0000-4000-8000-000000000041",
+        "slot_keys": [
+          "departure_interval",
+          "taxi_speed"
+        ]
+      }
+    },
+    "output": {
+      "snapshot_uuid": "00000000-0000-4000-8000-000000000040",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "revision": 8,
+      "definition_revision": "00000000-0000-4000-8000-000000000006",
+      "run_uuid": "00000000-0000-4000-8000-000000000041",
+      "frozen_at": "2026-12-31T00:00:00Z",
+      "slots": [
+        {
+          "context_uuid": "00000000-0000-4000-8000-000000000005",
+          "slot_uuid": "00000000-0000-4000-8000-000000000011",
+          "definition": {
+            "key": "departure_interval",
+            "label": "离场间隔",
+            "type": "integer",
+            "unit": "second",
+            "minimum": 1,
+            "group": "movement",
+            "group_label": "运行条件",
+            "required": true,
+            "policy": {
+              "editable": true,
+              "clearable": true,
+              "removable": false,
+              "lockable": true,
+              "confirmation": "review",
+              "sources": [
+                "manual",
+                "attachment",
+                "conversation"
+              ]
+            }
+          },
+          "origin": "skill",
+          "state": "confirmed",
+          "version": 4,
+          "locked": false,
+          "value": 90,
+          "evidence_uuids": [
+            "00000000-0000-4000-8000-000000000007"
+          ],
+          "updated_at": "2026-12-31T00:00:00Z"
+        },
+        {
+          "context_uuid": "00000000-0000-4000-8000-000000000005",
+          "slot_uuid": "00000000-0000-4000-8000-000000000012",
+          "definition": {
+            "key": "taxi_speed",
+            "label": "直线滑行速度",
+            "type": "integer",
+            "unit": "knot",
+            "minimum": 1,
+            "group": "movement",
+            "group_label": "运行条件",
+            "required": true,
+            "policy": {
+              "editable": true,
+              "clearable": true,
+              "removable": false,
+              "lockable": true,
+              "confirmation": "review",
+              "sources": [
+                "manual",
+                "attachment",
+                "conversation"
+              ]
+            }
+          },
+          "origin": "skill",
+          "state": "confirmed",
+          "version": 3,
+          "locked": false,
+          "value": 20,
+          "evidence_uuids": [
+            "00000000-0000-4000-8000-000000000026"
+          ],
+          "updated_at": "2026-12-31T00:00:00Z"
+        }
+      ]
+    }
+  },
+  "GetSnapshot": {
+    "input": {
+      "contract": "powerx.agent-context/v1",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "snapshot_uuid": "00000000-0000-4000-8000-000000000040"
+    },
+    "output": {
+      "snapshot_uuid": "00000000-0000-4000-8000-000000000040",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "revision": 8,
+      "definition_revision": "00000000-0000-4000-8000-000000000006",
+      "run_uuid": "00000000-0000-4000-8000-000000000041",
+      "frozen_at": "2026-12-31T00:00:00Z",
+      "slots": [
+        {
+          "context_uuid": "00000000-0000-4000-8000-000000000005",
+          "slot_uuid": "00000000-0000-4000-8000-000000000011",
+          "definition": {
+            "key": "departure_interval",
+            "label": "离场间隔",
+            "type": "integer",
+            "unit": "second",
+            "minimum": 1,
+            "group": "movement",
+            "group_label": "运行条件",
+            "required": true,
+            "policy": {
+              "editable": true,
+              "clearable": true,
+              "removable": false,
+              "lockable": true,
+              "confirmation": "review",
+              "sources": [
+                "manual",
+                "attachment",
+                "conversation"
+              ]
+            }
+          },
+          "origin": "skill",
+          "state": "confirmed",
+          "version": 4,
+          "locked": false,
+          "value": 90,
+          "evidence_uuids": [
+            "00000000-0000-4000-8000-000000000007"
+          ],
+          "updated_at": "2026-12-31T00:00:00Z"
+        },
+        {
+          "context_uuid": "00000000-0000-4000-8000-000000000005",
+          "slot_uuid": "00000000-0000-4000-8000-000000000012",
+          "definition": {
+            "key": "taxi_speed",
+            "label": "直线滑行速度",
+            "type": "integer",
+            "unit": "knot",
+            "minimum": 1,
+            "group": "movement",
+            "group_label": "运行条件",
+            "required": true,
+            "policy": {
+              "editable": true,
+              "clearable": true,
+              "removable": false,
+              "lockable": true,
+              "confirmation": "review",
+              "sources": [
+                "manual",
+                "attachment",
+                "conversation"
+              ]
+            }
+          },
+          "origin": "skill",
+          "state": "confirmed",
+          "version": 3,
+          "locked": false,
+          "value": 20,
+          "evidence_uuids": [
+            "00000000-0000-4000-8000-000000000026"
+          ],
+          "updated_at": "2026-12-31T00:00:00Z"
+        }
+      ]
+    }
+  }
+}

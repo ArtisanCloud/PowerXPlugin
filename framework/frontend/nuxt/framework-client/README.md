@@ -1,6 +1,8 @@
 # PowerX Plugin Framework Client
 
-PowerX iframe bridge v2 client, version `0.0.16`. This release adds managed topic subscriptions, coordinated grant renewal, protected host WebSocket URLs and recovery after the server acknowledges resubscription. Pair it with Admin `0.0.15`. Delegated Go plugins can opt into session-bound connections with Framework `v0.0.32` and `IdentityLifecycle.OpenSession`.
+Pair Client `0.0.17` with Admin `0.0.17` and Go Framework `v0.0.33`. The AgentContext namespace exposes the 034 v1.0.2 contract, typed HTTP operations, review actions and event subscriptions. Keep the wire header at `powerx.agent-context/v1`. Read back the full change after rejecting proposals, including at revision zero. See the [integration guide](../../../../docs/guides/features/034-agent-project-context/guide.md).
+
+The iframe bridge v2 supports managed topic subscriptions, coordinated grant renewal, protected host WebSocket URLs and recovery after the server acknowledges resubscription. Delegated Go plugins can opt into session-bound connections with `IdentityLifecycle.OpenSession`.
 
 ## Embedded authentication
 

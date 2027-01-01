@@ -1,0 +1,42 @@
+[
+  {
+    "code": 403,
+    "message": "request rejected",
+    "data": {
+      "reason": "FORBIDDEN",
+      "trace_id": "sample-trace"
+    }
+  },
+  {
+    "code": 409,
+    "message": "request rejected",
+    "data": {
+      "reason": "VERSION_CONFLICT",
+      "trace_id": "sample-trace"
+    }
+  },
+  {
+    "code": 423,
+    "message": "request rejected",
+    "data": {
+      "reason": "SLOT_LOCKED",
+      "trace_id": "sample-trace"
+    }
+  },
+  {
+    "code": 422,
+    "message": "request rejected",
+    "data": {
+      "reason": "REVIEW_REQUIRED",
+      "trace_id": "sample-trace"
+    }
+  },
+  {
+    "code": 410,
+    "message": "request rejected",
+    "data": {
+      "reason": "CHANGE_EXPIRED",
+      "trace_id": "sample-trace"
+    }
+  }
+]

@@ -1,6 +1,6 @@
 {
   "name": "@artisan-cloud/plugin-framework-client",
-  "version": "0.0.16",
+  "version": "0.0.17",
   "type": "module",
   "exports": {
     ".": "./index.ts"
@@ -9,6 +9,11 @@
     "image-derivatives.ts",
     "notifications.ts",
     "regression.ts",
+    "agent-context.ts",
+    "agent-context-actions.ts",
+    "agent-context-wire.ts",
+    "agent-context-http.ts",
+    "agent-context-events.ts",
     "ai-media.ts",
     "index.ts",
     "api.ts",

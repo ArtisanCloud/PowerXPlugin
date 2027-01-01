@@ -1,0 +1,125 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "receipt.schema.json",
+  "title": "receipt",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "context_uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "revision": {
+      "type": "integer",
+      "minimum": 0,
+      "maximum": 9007199254740991
+    },
+    "receipt_uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "revision_uuids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "minItems": 0,
+      "maxItems": 50,
+      "uniqueItems": true
+    },
+    "change": {
+      "$ref": "./changeset.schema.json"
+    }
+  },
+  "required": [
+    "context_uuid",
+    "revision",
+    "receipt_uuid",
+    "revision_uuids"
+  ],
+  "if": {
+    "properties": {
+      "revision": {
+        "const": 0
+      }
+    }
+  },
+  "then": {
+    "required": [
+      "change"
+    ],
+    "properties": {
+      "revision_uuids": {
+        "maxItems": 0
+      },
+      "change": {
+        "properties": {
+          "base_revision": {
+            "const": 0
+          },
+          "version": {
+            "minimum": 2
+          },
+          "items": {
+            "items": {
+              "properties": {
+                "status": {
+                  "type": "string",
+                  "enum": [
+                    "pending",
+                    "rejected"
+                  ]
+                }
+              }
+            },
+            "not": {
+              "items": {
+                "not": {
+                  "type": "object",
+                  "required": [
+                    "status"
+                  ],
+                  "properties": {
+                    "status": {
+                      "const": "rejected"
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "$defs": {
+    "Manual": {
+      "allOf": [
+        {
+          "$ref": "./receipt.schema.json"
+        },
+        {
+          "properties": {
+            "revision": {
+              "type": "integer",
+              "minimum": 1,
+              "maximum": 9007199254740991
+            },
+            "revision_uuids": {
+              "minItems": 1
+            }
+          },
+          "not": {
+            "required": [
+              "change"
+            ]
+          }
+        }
+      ]
+    }
+  }
+}

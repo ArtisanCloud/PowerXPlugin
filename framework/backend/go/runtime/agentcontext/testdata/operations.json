@@ -1,0 +1,95 @@
+[
+  {
+    "slot_key": "custom.scene",
+    "action": "set",
+    "expected_version": 0,
+    "evidence_uuids": [
+      "00000000-0000-4000-8000-000000000093"
+    ],
+    "value": 45,
+    "unit": "second",
+    "definition": {
+      "key": "custom.scene",
+      "label": "加片时长",
+      "type": "integer",
+      "unit": "second",
+      "minimum": 1,
+      "group": "production",
+      "group_label": "制作要求",
+      "required": false,
+      "policy": {
+        "editable": true,
+        "clearable": true,
+        "removable": true,
+        "lockable": true,
+        "confirmation": "manual_save",
+        "sources": [
+          "manual",
+          "attachment",
+          "conversation"
+        ]
+      }
+    }
+  },
+  {
+    "slot_key": "duration",
+    "expected_version": 3,
+    "evidence_uuids": [
+      "00000000-0000-4000-8000-000000000093"
+    ],
+    "action": "set",
+    "value": 10,
+    "unit": "second"
+  },
+  {
+    "slot_key": "departure_interval",
+    "action": "update",
+    "expected_version": 3,
+    "evidence_uuids": [
+      "00000000-0000-4000-8000-000000000007"
+    ],
+    "value": 90,
+    "unit": "second"
+  },
+  {
+    "slot_key": "duration",
+    "expected_version": 3,
+    "evidence_uuids": [
+      "00000000-0000-4000-8000-000000000093"
+    ],
+    "action": "clear"
+  },
+  {
+    "slot_key": "duration",
+    "expected_version": 3,
+    "evidence_uuids": [
+      "00000000-0000-4000-8000-000000000093"
+    ],
+    "action": "lock"
+  },
+  {
+    "slot_key": "duration",
+    "expected_version": 3,
+    "evidence_uuids": [
+      "00000000-0000-4000-8000-000000000093"
+    ],
+    "action": "unlock"
+  },
+  {
+    "slot_key": "duration",
+    "expected_version": 3,
+    "evidence_uuids": [
+      "00000000-0000-4000-8000-000000000093"
+    ],
+    "action": "restore",
+    "revision_uuid": "00000000-0000-4000-8000-000000000096"
+  },
+  {
+    "slot_key": "custom.scene",
+    "expected_version": 3,
+    "evidence_uuids": [
+      "00000000-0000-4000-8000-000000000093"
+    ],
+    "action": "remove"
+  }
+]

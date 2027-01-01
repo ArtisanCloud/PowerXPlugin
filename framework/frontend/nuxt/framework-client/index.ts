@@ -102,3 +102,10 @@ export type { BusinessCardReference, BusinessCardPresentation, BusinessCardPrese
 
 export * from './ai-connection';
 export * from './ai-model-catalog';
+
+export * as AgentContext from './agent-context';
+export { createAgentContextClient, ContextError } from './agent-context';
+export { createAgentContextActions } from './agent-context-actions';
+export type { ContextActionOptions, ContextIntent, OperationDraft } from './agent-context-actions';
+export { subscribeAgentContext, validateAgentContextEvent } from './agent-context-events';
+export type { AgentContextEvent, AgentContextSubscription } from './agent-context-events';

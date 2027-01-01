@@ -1,0 +1,85 @@
+{
+  "tool": [
+    {
+      "intent": "propose",
+      "proposal": {
+        "expected_revision": 7,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "operations": [
+          {
+            "slot_key": "departure_interval",
+            "action": "update",
+            "expected_version": 3,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 90,
+            "unit": "second"
+          },
+          {
+            "slot_key": "taxi_speed",
+            "action": "update",
+            "expected_version": 3,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 18,
+            "unit": "knot"
+          }
+        ]
+      }
+    },
+    {
+      "intent": "source",
+      "slot_keys": [
+        "departure_interval"
+      ]
+    },
+    {
+      "intent": "hypothesis",
+      "assumptions": [
+        {
+          "slot_key": "departure_interval",
+          "value": 90,
+          "unit": "second"
+        }
+      ]
+    },
+    {
+      "intent": "clarify"
+    },
+    {
+      "intent": "inspect",
+      "slot_keys": [
+        "duration"
+      ]
+    }
+  ],
+  "events": [
+    {
+      "contract": "powerx.agent-context/v1",
+      "type": "context.committed",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "event_uuid": "00000000-0000-4000-8000-000000000071",
+      "revision": 8,
+      "occurred_at": "2026-12-31T00:00:00Z"
+    },
+    {
+      "contract": "powerx.agent-context/v1",
+      "type": "changeset.changed",
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "event_uuid": "00000000-0000-4000-8000-000000000072",
+      "change_uuid": "00000000-0000-4000-8000-000000000008",
+      "change_version": 3,
+      "occurred_at": "2026-12-31T00:00:00Z"
+    },
+    {
+      "contract": "powerx.agent-context/v1",
+      "type": "project.changed",
+      "project_uuid": "00000000-0000-4000-8000-000000000003",
+      "event_uuid": "00000000-0000-4000-8000-000000000073",
+      "version": 2,
+      "occurred_at": "2026-12-31T00:00:00Z"
+    }
+  ]
+}

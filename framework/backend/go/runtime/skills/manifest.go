@@ -1,8 +1,13 @@
 package skills
 
+import "github.com/ArtisanCloud/PowerXPlugin/framework/backend/go/runtime/agentcontext/contract"
+
+type ContextContract = contract.Manifest
+
 type JSONSchema map[string]any
 
 type PluginSkillManifest struct {
+	ContextContract    *ContextContract              `json:"context_contract,omitempty" yaml:"context_contract,omitempty"`
 	SkillID            string                        `json:"skill_id" yaml:"skill_id"`
 	Provider           string                        `json:"provider,omitempty" yaml:"provider,omitempty"`
 	Version            string                        `json:"version" yaml:"version"`
@@ -54,10 +59,11 @@ type PluginSkillExecutor struct {
 }
 
 type PluginSkillSchema struct {
-	SkillID      string     `json:"skill_id"`
-	Version      string     `json:"version"`
-	InputSchema  JSONSchema `json:"input_schema"`
-	OutputSchema JSONSchema `json:"output_schema,omitempty"`
+	ContextContract *ContextContract `json:"context_contract,omitempty"`
+	SkillID         string           `json:"skill_id"`
+	Version         string           `json:"version"`
+	InputSchema     JSONSchema       `json:"input_schema"`
+	OutputSchema    JSONSchema       `json:"output_schema,omitempty"`
 }
 
 func (m PluginSkillManifest) RegistryKey() string {

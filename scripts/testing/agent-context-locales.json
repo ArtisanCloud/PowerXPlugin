@@ -1,0 +1,30 @@
+{
+  "zh": {
+    "units": {
+      "second": "秒",
+      "knot": "节"
+    },
+    "impacts": {
+      "capacity": "容量评估"
+    }
+  },
+  "en": {
+    "project": "Research project",
+    "fields": {
+      "departure_interval": "Departure interval",
+      "taxi_speed": "Taxi speed",
+      "duration": "Duration"
+    },
+    "groups": {
+      "movement": "Movement conditions",
+      "production": "Production"
+    },
+    "units": {
+      "second": "seconds",
+      "knot": "knots"
+    },
+    "impacts": {
+      "capacity": "Capacity analysis"
+    }
+  }
+}

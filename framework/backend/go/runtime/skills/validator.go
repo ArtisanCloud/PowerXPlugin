@@ -13,6 +13,11 @@ func ValidateManifest(m PluginSkillManifest) error {
 			return NewError(ErrCodeManifestInvalid, field+" is required")
 		}
 	}
+	if m.ContextContract != nil {
+		if err := m.ContextContract.MatchInputs(m.InputSchema, m.ActionRequiredArgs, m.ActionOptionalArgs); err != nil {
+			return NewError(ErrCodeManifestInvalid, "skill.context_contract.invalid")
+		}
+	}
 	if len(m.InputSchema) == 0 {
 		return NewError(ErrCodeManifestInvalid, "input_schema is required")
 	}

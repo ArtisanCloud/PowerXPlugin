@@ -1,0 +1,527 @@
+{
+  "first": {
+    "request": {
+      "expected_revision": 0,
+      "definition_revision": "00000000-0000-4000-8000-000000000006",
+      "operations": [
+        {
+          "slot_key": "departure_interval",
+          "action": "set",
+          "expected_version": 1,
+          "evidence_uuids": [
+            "00000000-0000-4000-8000-000000000007"
+          ],
+          "value": 90,
+          "unit": "second"
+        },
+        {
+          "slot_key": "taxi_speed",
+          "action": "set",
+          "expected_version": 1,
+          "evidence_uuids": [
+            "00000000-0000-4000-8000-000000000007"
+          ],
+          "value": 18,
+          "unit": "knot"
+        }
+      ]
+    },
+    "response": {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "owner_uuid": "00000000-0000-4000-8000-000000000002",
+      "change_uuid": "00000000-0000-4000-8000-000000000008",
+      "version": 1,
+      "base_revision": 0,
+      "definition_revision": "00000000-0000-4000-8000-000000000006",
+      "expires_at": "2026-12-31T00:30:00Z",
+      "origin": "conversation",
+      "items": [
+        {
+          "item_uuid": "00000000-0000-4000-8000-000000000013",
+          "operation": {
+            "slot_key": "departure_interval",
+            "action": "set",
+            "expected_version": 1,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 90,
+            "unit": "second"
+          },
+          "status": "pending",
+          "impacts": []
+        },
+        {
+          "item_uuid": "00000000-0000-4000-8000-000000000014",
+          "operation": {
+            "slot_key": "taxi_speed",
+            "action": "set",
+            "expected_version": 1,
+            "evidence_uuids": [
+              "00000000-0000-4000-8000-000000000007"
+            ],
+            "value": 18,
+            "unit": "knot"
+          },
+          "status": "pending",
+          "impacts": []
+        }
+      ]
+    }
+  },
+  "reject_all": {
+    "idempotency_key": "00000000-0000-4000-8000-000000000111",
+    "request": {
+      "action": "reject",
+      "expected_change_version": 1,
+      "expected_revision": 0,
+      "item_uuids": [
+        "00000000-0000-4000-8000-000000000013",
+        "00000000-0000-4000-8000-000000000014"
+      ]
+    },
+    "response": {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "receipt_uuid": "00000000-0000-4000-8000-000000000112",
+      "revision": 0,
+      "revision_uuids": [],
+      "change": {
+        "context_uuid": "00000000-0000-4000-8000-000000000005",
+        "owner_uuid": "00000000-0000-4000-8000-000000000002",
+        "change_uuid": "00000000-0000-4000-8000-000000000008",
+        "version": 2,
+        "base_revision": 0,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "expires_at": "2026-12-31T00:30:00Z",
+        "origin": "conversation",
+        "items": [
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000013",
+            "operation": {
+              "slot_key": "departure_interval",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 90,
+              "unit": "second"
+            },
+            "status": "rejected",
+            "impacts": []
+          },
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000014",
+            "operation": {
+              "slot_key": "taxi_speed",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 18,
+              "unit": "knot"
+            },
+            "status": "rejected",
+            "impacts": []
+          }
+        ]
+      }
+    }
+  },
+  "reject_some": {
+    "idempotency_key": "00000000-0000-4000-8000-000000000115",
+    "request": {
+      "action": "reject",
+      "expected_change_version": 1,
+      "expected_revision": 0,
+      "item_uuids": [
+        "00000000-0000-4000-8000-000000000014"
+      ]
+    },
+    "response": {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "receipt_uuid": "00000000-0000-4000-8000-000000000116",
+      "revision": 0,
+      "revision_uuids": [],
+      "change": {
+        "context_uuid": "00000000-0000-4000-8000-000000000005",
+        "owner_uuid": "00000000-0000-4000-8000-000000000002",
+        "change_uuid": "00000000-0000-4000-8000-000000000008",
+        "version": 2,
+        "base_revision": 0,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "expires_at": "2026-12-31T00:30:00Z",
+        "origin": "conversation",
+        "items": [
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000013",
+            "operation": {
+              "slot_key": "departure_interval",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 90,
+              "unit": "second"
+            },
+            "status": "pending",
+            "impacts": []
+          },
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000014",
+            "operation": {
+              "slot_key": "taxi_speed",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 18,
+              "unit": "knot"
+            },
+            "status": "rejected",
+            "impacts": []
+          }
+        ]
+      }
+    }
+  },
+  "replay": {
+    "idempotency_key": "00000000-0000-4000-8000-000000000115",
+    "request": {
+      "action": "reject",
+      "expected_change_version": 1,
+      "expected_revision": 0,
+      "item_uuids": [
+        "00000000-0000-4000-8000-000000000014"
+      ]
+    },
+    "response": {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "receipt_uuid": "00000000-0000-4000-8000-000000000116",
+      "revision": 0,
+      "revision_uuids": [],
+      "change": {
+        "context_uuid": "00000000-0000-4000-8000-000000000005",
+        "owner_uuid": "00000000-0000-4000-8000-000000000002",
+        "change_uuid": "00000000-0000-4000-8000-000000000008",
+        "version": 2,
+        "base_revision": 0,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "expires_at": "2026-12-31T00:30:00Z",
+        "origin": "conversation",
+        "items": [
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000013",
+            "operation": {
+              "slot_key": "departure_interval",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 90,
+              "unit": "second"
+            },
+            "status": "pending",
+            "impacts": []
+          },
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000014",
+            "operation": {
+              "slot_key": "taxi_speed",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 18,
+              "unit": "knot"
+            },
+            "status": "rejected",
+            "impacts": []
+          }
+        ]
+      }
+    }
+  },
+  "reject_existing": {
+    "idempotency_key": "00000000-0000-4000-8000-000000000117",
+    "request": {
+      "action": "reject",
+      "expected_change_version": 1,
+      "expected_revision": 7,
+      "item_uuids": [
+        "00000000-0000-4000-8000-000000000013"
+      ]
+    },
+    "response": {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "receipt_uuid": "00000000-0000-4000-8000-000000000118",
+      "revision": 7,
+      "revision_uuids": [],
+      "change": {
+        "context_uuid": "00000000-0000-4000-8000-000000000005",
+        "owner_uuid": "00000000-0000-4000-8000-000000000002",
+        "change_uuid": "00000000-0000-4000-8000-000000000008",
+        "version": 2,
+        "base_revision": 7,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "expires_at": "2026-12-31T00:30:00Z",
+        "origin": "conversation",
+        "items": [
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000013",
+            "operation": {
+              "slot_key": "departure_interval",
+              "action": "update",
+              "expected_version": 3,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 90,
+              "unit": "second"
+            },
+            "status": "rejected",
+            "impacts": [
+              "capacity"
+            ],
+            "previous_value": 120
+          },
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000014",
+            "operation": {
+              "slot_key": "taxi_speed",
+              "action": "update",
+              "expected_version": 3,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 18,
+              "unit": "knot"
+            },
+            "status": "pending",
+            "impacts": [],
+            "previous_value": 20
+          }
+        ]
+      }
+    }
+  },
+  "invalid": [
+    {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "receipt_uuid": "00000000-0000-4000-8000-000000000112",
+      "revision": 0,
+      "revision_uuids": [
+        "00000000-0000-4000-8000-000000000120"
+      ],
+      "change": {
+        "context_uuid": "00000000-0000-4000-8000-000000000005",
+        "owner_uuid": "00000000-0000-4000-8000-000000000002",
+        "change_uuid": "00000000-0000-4000-8000-000000000008",
+        "version": 2,
+        "base_revision": 0,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "expires_at": "2026-12-31T00:30:00Z",
+        "origin": "conversation",
+        "items": [
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000013",
+            "operation": {
+              "slot_key": "departure_interval",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 90,
+              "unit": "second"
+            },
+            "status": "rejected",
+            "impacts": []
+          },
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000014",
+            "operation": {
+              "slot_key": "taxi_speed",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 18,
+              "unit": "knot"
+            },
+            "status": "rejected",
+            "impacts": []
+          }
+        ]
+      }
+    },
+    {
+      "context_uuid": "00000000-0000-4000-8000-000000000092",
+      "revision": 0,
+      "receipt_uuid": "00000000-0000-4000-8000-000000000094",
+      "revision_uuids": [
+        "00000000-0000-4000-8000-000000000095"
+      ]
+    },
+    {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "receipt_uuid": "00000000-0000-4000-8000-000000000112",
+      "revision": 0,
+      "revision_uuids": [],
+      "change": {
+        "context_uuid": "00000000-0000-4000-8000-000000000005",
+        "owner_uuid": "00000000-0000-4000-8000-000000000002",
+        "change_uuid": "00000000-0000-4000-8000-000000000008",
+        "version": 1,
+        "base_revision": 0,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "expires_at": "2026-12-31T00:30:00Z",
+        "origin": "conversation",
+        "items": [
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000013",
+            "operation": {
+              "slot_key": "departure_interval",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 90,
+              "unit": "second"
+            },
+            "status": "pending",
+            "impacts": []
+          },
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000014",
+            "operation": {
+              "slot_key": "taxi_speed",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 18,
+              "unit": "knot"
+            },
+            "status": "pending",
+            "impacts": []
+          }
+        ]
+      }
+    },
+    {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "receipt_uuid": "00000000-0000-4000-8000-000000000116",
+      "revision": 0,
+      "revision_uuids": [],
+      "change": {
+        "context_uuid": "00000000-0000-4000-8000-000000000005",
+        "owner_uuid": "00000000-0000-4000-8000-000000000002",
+        "change_uuid": "00000000-0000-4000-8000-000000000008",
+        "version": 3,
+        "base_revision": 7,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "expires_at": "2026-12-31T00:30:00Z",
+        "origin": "conversation",
+        "items": [
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000013",
+            "operation": {
+              "slot_key": "departure_interval",
+              "action": "update",
+              "expected_version": 3,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 90,
+              "unit": "second"
+            },
+            "status": "confirmed",
+            "impacts": [
+              "capacity"
+            ],
+            "previous_value": 120
+          },
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000014",
+            "operation": {
+              "slot_key": "taxi_speed",
+              "action": "update",
+              "expected_version": 3,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 17,
+              "unit": "knot"
+            },
+            "status": "conflicted",
+            "impacts": [],
+            "previous_value": 20
+          }
+        ]
+      }
+    },
+    {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "receipt_uuid": "00000000-0000-4000-8000-000000000112",
+      "revision": 0,
+      "revision_uuids": [],
+      "change": {
+        "context_uuid": "00000000-0000-4000-8000-000000000005",
+        "owner_uuid": "00000000-0000-4000-8000-000000000002",
+        "change_uuid": "00000000-0000-4000-8000-000000000008",
+        "version": 2,
+        "base_revision": 1,
+        "definition_revision": "00000000-0000-4000-8000-000000000006",
+        "expires_at": "2026-12-31T00:30:00Z",
+        "origin": "conversation",
+        "items": [
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000013",
+            "operation": {
+              "slot_key": "departure_interval",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 90,
+              "unit": "second"
+            },
+            "status": "rejected",
+            "impacts": []
+          },
+          {
+            "item_uuid": "00000000-0000-4000-8000-000000000014",
+            "operation": {
+              "slot_key": "taxi_speed",
+              "action": "set",
+              "expected_version": 1,
+              "evidence_uuids": [
+                "00000000-0000-4000-8000-000000000007"
+              ],
+              "value": 18,
+              "unit": "knot"
+            },
+            "status": "rejected",
+            "impacts": []
+          }
+        ]
+      }
+    },
+    {
+      "context_uuid": "00000000-0000-4000-8000-000000000005",
+      "receipt_uuid": "00000000-0000-4000-8000-000000000122",
+      "revision": 0,
+      "revision_uuids": []
+    }
+  ]
+}

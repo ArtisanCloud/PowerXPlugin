@@ -1,0 +1,1754 @@
+openapi: 3.1.0
+info:
+  title: PowerX Agent Project Context
+  version: 1.0.2
+jsonSchemaDialect: https://json-schema.org/draft/2020-12/schema
+servers:
+- url: /api/v1
+security:
+- bearerAuth: []
+paths:
+  /admin/agent-projects:
+    get:
+      operationId: ListProjects
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      x-admin-grant: agent_context:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./project.schema.json
+                        minItems: 0
+                        maxItems: 100
+                        uniqueItems: true
+                      next_cursor:
+                        type: string
+                        minLength: 1
+                        maxLength: 512
+                    required:
+                    - items
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: CreateProject
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:create
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./project.schema.json#/$defs/Create
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./project.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-projects/{project_uuid}:
+    get:
+      operationId: GetProject
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: project_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./project.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+    patch:
+      operationId: SetProjectStatus
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: project_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./project.schema.json#/$defs/Status
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./project.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-projects/{project_uuid}/sessions:
+    post:
+      operationId: BindSession
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: project_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:bind
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./project.schema.json#/$defs/Bind
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./project.schema.json#/$defs/Binding
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+    get:
+      operationId: ListBindings
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: project_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      x-admin-grant: agent_context:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./project.schema.json#/$defs/Binding
+                        minItems: 0
+                        maxItems: 100
+                        uniqueItems: true
+                      next_cursor:
+                        type: string
+                        minLength: 1
+                        maxLength: 512
+                    required:
+                    - items
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-projects/{project_uuid}/contexts:
+    get:
+      operationId: ListContexts
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: project_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      x-admin-grant: agent_context:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./context.schema.json
+                        minItems: 0
+                        maxItems: 100
+                        uniqueItems: true
+                      next_cursor:
+                        type: string
+                        minLength: 1
+                        maxLength: 512
+                    required:
+                    - items
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+    post:
+      operationId: OpenContext
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: project_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:manage
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./context.schema.json#/$defs/Open
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./context.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}:
+    get:
+      operationId: GetContext
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./context.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/slots:
+    get:
+      operationId: ListSlots
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      x-admin-grant: agent_context:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./slot.schema.json
+                        minItems: 0
+                        maxItems: 100
+                        uniqueItems: true
+                      next_cursor:
+                        type: string
+                        minLength: 1
+                        maxLength: 512
+                    required:
+                    - items
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/slots/{slot_uuid}:
+    get:
+      operationId: GetSlot
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: slot_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./slot.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/evidence:
+    post:
+      operationId: RegisterEvidence
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:propose
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./register-source.schema.json
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./evidence.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/evidence/{evidence_uuid}:
+    get:
+      operationId: GetEvidence
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: evidence_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:evidence
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./evidence.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/changesets:
+    post:
+      operationId: ProposeChange
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:propose
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./changeset.schema.json#/$defs/Proposal
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./changeset.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+    get:
+      operationId: ListChanges
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      - name: pending_only
+        in: query
+        required: false
+        schema:
+          type: boolean
+      x-admin-grant: agent_context:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./changeset.schema.json
+                        minItems: 0
+                        maxItems: 100
+                        uniqueItems: true
+                      next_cursor:
+                        type: string
+                        minLength: 1
+                        maxLength: 512
+                    required:
+                    - items
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/changesets/{change_uuid}:
+    get:
+      operationId: GetChange
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: change_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:read
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./changeset.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+    patch:
+      operationId: EditChange
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: change_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:propose
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./changeset.schema.json#/$defs/Edit
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./changeset.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/changesets/{change_uuid}/decisions:
+    post:
+      operationId: DecideChange
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: change_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:decide
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./changeset.schema.json#/$defs/Decision
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./receipt.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/manual:
+    post:
+      operationId: SaveManual
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:write
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./changeset.schema.json#/$defs/Manual
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./receipt.schema.json#/$defs/Manual
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/revisions:
+    get:
+      operationId: ListRevisions
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: cursor
+        in: query
+        required: false
+        schema:
+          type: string
+          minLength: 1
+          maxLength: 512
+      - name: limit
+        in: query
+        required: false
+        schema:
+          type: integer
+          minimum: 1
+          maximum: 100
+          default: 25
+      - name: slot_uuid
+        in: query
+        required: false
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:history
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    type: object
+                    additionalProperties: false
+                    properties:
+                      items:
+                        type: array
+                        items:
+                          $ref: ./revision.schema.json
+                        minItems: 0
+                        maxItems: 100
+                        uniqueItems: true
+                      next_cursor:
+                        type: string
+                        minLength: 1
+                        maxLength: 512
+                    required:
+                    - items
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/revisions/{revision_uuid}:
+    get:
+      operationId: GetRevision
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: revision_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:history
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./revision.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/snapshots:
+    post:
+      operationId: FreezeRun
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: Idempotency-Key
+        in: header
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:execute
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: ./freeze.schema.json
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./snapshot.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+  /admin/agent-contexts/{context_uuid}/snapshots/{snapshot_uuid}:
+    get:
+      operationId: GetSnapshot
+      parameters:
+      - name: X-PowerX-Context-Contract
+        in: header
+        required: true
+        schema:
+          const: powerx.agent-context/v1
+      - name: context_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      - name: snapshot_uuid
+        in: path
+        required: true
+        schema:
+          type: string
+          format: uuid
+          pattern: ^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$
+      x-admin-grant: agent_context:history
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                additionalProperties: false
+                properties:
+                  code:
+                    const: 200
+                  message:
+                    type: string
+                    minLength: 1
+                    maxLength: 256
+                  data:
+                    $ref: ./snapshot.schema.json
+                required:
+                - code
+                - message
+                - data
+        '400':
+          $ref: '#/components/responses/Failure'
+        '401':
+          $ref: '#/components/responses/Failure'
+        '403':
+          $ref: '#/components/responses/Failure'
+        '404':
+          $ref: '#/components/responses/Failure'
+        '409':
+          $ref: '#/components/responses/Failure'
+        '410':
+          $ref: '#/components/responses/Failure'
+        '412':
+          $ref: '#/components/responses/Failure'
+        '422':
+          $ref: '#/components/responses/Failure'
+        '423':
+          $ref: '#/components/responses/Failure'
+        '426':
+          $ref: '#/components/responses/Failure'
+        '503':
+          $ref: '#/components/responses/Failure'
+components:
+  securitySchemes:
+    bearerAuth:
+      type: http
+      scheme: bearer
+      bearerFormat: JWT
+  responses:
+    Failure:
+      description: Rejected
+      content:
+        application/json:
+          schema:
+            $ref: ./error.schema.json

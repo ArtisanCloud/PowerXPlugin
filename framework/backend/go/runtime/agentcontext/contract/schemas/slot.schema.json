@@ -1,0 +1,514 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "slot.schema.json",
+  "title": "slot",
+  "type": "object",
+  "additionalProperties": false,
+  "properties": {
+    "slot_uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "context_uuid": {
+      "type": "string",
+      "format": "uuid",
+      "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+    },
+    "definition": {
+      "$ref": "./slot.schema.json#/$defs/Definition"
+    },
+    "origin": {
+      "type": "string",
+      "enum": [
+        "skill",
+        "dynamic"
+      ]
+    },
+    "state": {
+      "type": "string",
+      "enum": [
+        "missing",
+        "confirmed",
+        "removed"
+      ]
+    },
+    "version": {
+      "type": "integer",
+      "minimum": 1,
+      "maximum": 9007199254740991
+    },
+    "locked": {
+      "type": "boolean"
+    },
+    "value": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    },
+    "evidence_uuids": {
+      "type": "array",
+      "items": {
+        "type": "string",
+        "format": "uuid",
+        "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+      },
+      "minItems": 0,
+      "maxItems": 16,
+      "uniqueItems": true
+    },
+    "updated_at": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    }
+  },
+  "required": [
+    "slot_uuid",
+    "context_uuid",
+    "definition",
+    "origin",
+    "state",
+    "version",
+    "locked",
+    "evidence_uuids",
+    "updated_at"
+  ],
+  "allOf": [
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "confirmed"
+          }
+        }
+      },
+      "then": {
+        "required": [
+          "value"
+        ],
+        "properties": {
+          "evidence_uuids": {
+            "minItems": 1
+          }
+        }
+      },
+      "else": {
+        "not": {
+          "required": [
+            "value"
+          ]
+        }
+      }
+    },
+    {
+      "if": {
+        "properties": {
+          "state": {
+            "const": "removed"
+          }
+        }
+      },
+      "then": {
+        "properties": {
+          "origin": {
+            "const": "dynamic"
+          },
+          "locked": {
+            "const": false
+          }
+        }
+      }
+    }
+  ],
+  "$defs": {
+    "Definition": {
+      "oneOf": [
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "group": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+            },
+            "group_label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "editable": {
+                  "type": "boolean"
+                },
+                "clearable": {
+                  "type": "boolean"
+                },
+                "removable": {
+                  "type": "boolean"
+                },
+                "lockable": {
+                  "type": "boolean"
+                },
+                "confirmation": {
+                  "type": "string",
+                  "enum": [
+                    "review",
+                    "manual_save"
+                  ]
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "conversation",
+                      "attachment",
+                      "manual",
+                      "adapter"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "editable",
+                "clearable",
+                "removable",
+                "lockable",
+                "confirmation",
+                "sources"
+              ]
+            },
+            "depends_on": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "type": {
+              "type": "string",
+              "enum": [
+                "integer",
+                "number"
+              ]
+            },
+            "unit": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+            },
+            "minimum": {
+              "type": "number"
+            },
+            "maximum": {
+              "type": "number"
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "group",
+            "group_label",
+            "required",
+            "policy",
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "group": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+            },
+            "group_label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "editable": {
+                  "type": "boolean"
+                },
+                "clearable": {
+                  "type": "boolean"
+                },
+                "removable": {
+                  "type": "boolean"
+                },
+                "lockable": {
+                  "type": "boolean"
+                },
+                "confirmation": {
+                  "type": "string",
+                  "enum": [
+                    "review",
+                    "manual_save"
+                  ]
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "conversation",
+                      "attachment",
+                      "manual",
+                      "adapter"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "editable",
+                "clearable",
+                "removable",
+                "lockable",
+                "confirmation",
+                "sources"
+              ]
+            },
+            "depends_on": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "type": {
+              "const": "string"
+            },
+            "options": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 4096
+              },
+              "minItems": 1,
+              "maxItems": 100,
+              "uniqueItems": true
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "group",
+            "group_label",
+            "required",
+            "policy",
+            "type"
+          ]
+        },
+        {
+          "type": "object",
+          "additionalProperties": false,
+          "properties": {
+            "key": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+            },
+            "label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "group": {
+              "type": "string",
+              "maxLength": 128,
+              "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+            },
+            "group_label": {
+              "type": "string",
+              "minLength": 1,
+              "maxLength": 128
+            },
+            "required": {
+              "type": "boolean"
+            },
+            "policy": {
+              "type": "object",
+              "additionalProperties": false,
+              "properties": {
+                "editable": {
+                  "type": "boolean"
+                },
+                "clearable": {
+                  "type": "boolean"
+                },
+                "removable": {
+                  "type": "boolean"
+                },
+                "lockable": {
+                  "type": "boolean"
+                },
+                "confirmation": {
+                  "type": "string",
+                  "enum": [
+                    "review",
+                    "manual_save"
+                  ]
+                },
+                "sources": {
+                  "type": "array",
+                  "items": {
+                    "type": "string",
+                    "enum": [
+                      "conversation",
+                      "attachment",
+                      "manual",
+                      "adapter"
+                    ]
+                  },
+                  "minItems": 1,
+                  "maxItems": 4,
+                  "uniqueItems": true
+                }
+              },
+              "required": [
+                "editable",
+                "clearable",
+                "removable",
+                "lockable",
+                "confirmation",
+                "sources"
+              ]
+            },
+            "depends_on": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "maxLength": 128,
+                "pattern": "^[a-z][a-z0-9_]*(?:[.-][a-z0-9_]+)*$"
+              },
+              "minItems": 0,
+              "maxItems": 100,
+              "uniqueItems": true
+            },
+            "labels": {
+              "type": "array",
+              "items": {
+                "type": "string",
+                "minLength": 1,
+                "maxLength": 128
+              },
+              "minItems": 1,
+              "maxItems": 16,
+              "uniqueItems": true
+            },
+            "type": {
+              "const": "boolean"
+            }
+          },
+          "required": [
+            "key",
+            "label",
+            "group",
+            "group_label",
+            "required",
+            "policy",
+            "type"
+          ]
+        }
+      ]
+    },
+    "Value": {
+      "oneOf": [
+        {
+          "type": "string",
+          "minLength": 1,
+          "maxLength": 4096
+        },
+        {
+          "type": "number"
+        },
+        {
+          "type": "boolean"
+        }
+      ]
+    }
+  }
+}

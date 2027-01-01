@@ -9,6 +9,8 @@
     "lint": "npm --workspaces --if-present run lint && npm --prefix skeleton/web-admin/nuxt run lint",
     "build": "npm --workspaces --if-present run build && npm --prefix skeleton/web-admin/nuxt run build",
     "sync:templates": "node scripts/sync-templates.mjs",
+    "check:agent-context": "python3 -B scripts/testing/check-agent-context-contract.py && node scripts/test-agent-context-client.mjs",
+    "test:agent-context-ui": "node scripts/test-agent-context-ui.mjs",
     "check:agent-paths": "node scripts/check-agent-paths.mjs",
     "check:customer-auth-boundary": "bash scripts/contracts/validate-customer-auth-boundary.sh",
     "check:framework-knowledge-boundary": "bash scripts/contracts/validate-framework-knowledge-boundary.sh",

@@ -1,0 +1,431 @@
+{
+  "contract": "powerx.agent-context/v1",
+  "bindings": {
+    "GetProject": {
+      "endpoint": "core://agent-context/v1/GetProject",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_read",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "project_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "project_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./project.schema.json"
+      }
+    },
+    "BindSession": {
+      "endpoint": "core://agent-context/v1/BindSession",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_bind",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "project_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./project.schema.json#/$defs/Bind"
+          }
+        },
+        "required": [
+          "contract",
+          "project_uuid",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./project.schema.json#/$defs/Binding"
+      }
+    },
+    "GetContext": {
+      "endpoint": "core://agent-context/v1/GetContext",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_read",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "context_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "context_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./context.schema.json"
+      }
+    },
+    "ListSlots": {
+      "endpoint": "core://agent-context/v1/ListSlots",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_read",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "context_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          },
+          "limit": {
+            "type": "integer",
+            "minimum": 1,
+            "maximum": 100
+          }
+        },
+        "required": [
+          "contract",
+          "context_uuid"
+        ]
+      },
+      "output": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "items": {
+            "type": "array",
+            "items": {
+              "$ref": "./slot.schema.json"
+            },
+            "minItems": 0,
+            "maxItems": 100,
+            "uniqueItems": true
+          },
+          "next_cursor": {
+            "type": "string",
+            "minLength": 1,
+            "maxLength": 512
+          }
+        },
+        "required": [
+          "items"
+        ]
+      }
+    },
+    "GetSlot": {
+      "endpoint": "core://agent-context/v1/GetSlot",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_read",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "context_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "slot_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "context_uuid",
+          "slot_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./slot.schema.json"
+      }
+    },
+    "RegisterEvidence": {
+      "endpoint": "core://agent-context/v1/RegisterEvidence",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_propose",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "context_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./register-source.schema.json"
+          }
+        },
+        "required": [
+          "contract",
+          "context_uuid",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./evidence.schema.json"
+      }
+    },
+    "GetEvidence": {
+      "endpoint": "core://agent-context/v1/GetEvidence",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_evidence",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "context_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "evidence_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "context_uuid",
+          "evidence_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./evidence.schema.json"
+      }
+    },
+    "ProposeChange": {
+      "endpoint": "core://agent-context/v1/ProposeChange",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_propose",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "context_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./changeset.schema.json#/$defs/Proposal"
+          }
+        },
+        "required": [
+          "contract",
+          "context_uuid",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./changeset.schema.json"
+      }
+    },
+    "GetChange": {
+      "endpoint": "core://agent-context/v1/GetChange",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_read",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "context_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "change_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "context_uuid",
+          "change_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./changeset.schema.json"
+      }
+    },
+    "FreezeRun": {
+      "endpoint": "core://agent-context/v1/FreezeRun",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_execute",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "context_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "idempotency_key": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "body": {
+            "$ref": "./freeze.schema.json"
+          }
+        },
+        "required": [
+          "contract",
+          "context_uuid",
+          "idempotency_key",
+          "body"
+        ]
+      },
+      "output": {
+        "$ref": "./snapshot.schema.json"
+      }
+    },
+    "GetSnapshot": {
+      "endpoint": "core://agent-context/v1/GetSnapshot",
+      "method": "INVOKE",
+      "principal": "service_actor",
+      "binding": "core_internal",
+      "capability": "agent_context:service_read",
+      "api_key": false,
+      "input": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {
+          "contract": {
+            "const": "powerx.agent-context/v1"
+          },
+          "context_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          },
+          "snapshot_uuid": {
+            "type": "string",
+            "format": "uuid",
+            "pattern": "^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$"
+          }
+        },
+        "required": [
+          "contract",
+          "context_uuid",
+          "snapshot_uuid"
+        ]
+      },
+      "output": {
+        "$ref": "./snapshot.schema.json"
+      }
+    }
+  },
+  "reasons": {
+    "400": "INVALID_REQUEST",
+    "401": "UNAUTHENTICATED",
+    "403": "FORBIDDEN",
+    "404": "NOT_FOUND",
+    "409": "VERSION_CONFLICT IDEMPOTENCY_CONFLICT BINDING_CONFLICT PROJECT_ARCHIVED DEFINITION_CHANGED INVALID_STATE",
+    "410": "CHANGE_EXPIRED",
+    "412": "EVIDENCE_STALE IMPACT_CHANGED",
+    "422": "INVALID_VALUE POLICY_DENIED REVIEW_REQUIRED",
+    "423": "SLOT_LOCKED",
+    "426": "UNSUPPORTED_CONTRACT",
+    "503": "AUTHORITY_UNAVAILABLE"
+  }
+}

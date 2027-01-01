@@ -2,6 +2,34 @@
 
 Core 冻结提交 `1b8b25d91a06dc44d2c05bb44cfccd9e68eac439`。线协议仍为 `powerx.agent-context/v1`。Go Framework 锁定 `github.com/ArtisanCloud/PowerXPlugin/framework/backend/go@v0.0.33`，管理端锁定 `@artisan-cloud/plugin-framework-client@0.0.17` 与 `@artisan-cloud/plugin-framework-admin@0.0.17`。参见[接入指南](guide.md)。
 
+## 正式依赖与复验基线
+
+[发布变更 #106](https://github.com/ArtisanCloud/PowerXPlugin/pull/106) 已合入 `develop`，提交为 [`1ebe5a1d6885766de628e4293430af15772b43b3`](https://github.com/ArtisanCloud/PowerXPlugin/commit/1ebe5a1d6885766de628e4293430af15772b43b3)。Go 标签 `framework/backend/go/v0.0.33` 与两个 npm 发布包均来自这份源码。Core 提供的 `SHA256SUMS` 文件摘要为 `c91b0b4f238de3ad283e6af1019ec1c5c77c19b1011a3ceafd5dd762ef804638`。
+
+| 依赖 | 发布文件字节数 | SHA-256 |
+|---|---:|---|
+| [Go v0.0.33 的模块 ZIP](https://proxy.golang.org/github.com/!artisan!cloud/!power!x!plugin/framework/backend/go/@v/v0.0.33.zip) | 1054444 | `fac19865c748fefb42dfecd21267b7ff27abe38182b0cce499c383aedcd64d8b` |
+| [Client 0.0.17](https://www.npmjs.com/package/@artisan-cloud/plugin-framework-client/v/0.0.17) | 53290 | `90e44d909c5592b188b4ab339bb9936ae92b8c1891d1b0bd708cbe0a6251aafd` |
+| [Admin 0.0.17](https://www.npmjs.com/package/@artisan-cloud/plugin-framework-admin/v/0.0.17) | 96038 | `7b02940f7e5ed30231b64045c1ed4126e7ca96675e2848700278697a810bb73a` |
+
+Go 依赖校验以 `go.sum` 为准。ZIP 的 SHA-256 记录本次公共代理的下载结果。
+
+```text
+github.com/ArtisanCloud/PowerXPlugin/framework/backend/go v0.0.33 h1:pCKQ6oQjnoj8LUuebmlF9PKa00xaG60perjX8o5xdPU=
+github.com/ArtisanCloud/PowerXPlugin/framework/backend/go v0.0.33/go.mod h1:Xmb97ZEMwaN9kaz32/7GHXR/oQESdc3ILbiCtOHh+2w=
+```
+
+### 与 035 反馈的对照
+
+| 文件 | 本次 SHA-256 |
+|---|---|
+| `receipt.schema.json` | `c40c5b0e36f276fa2997aae2ea079ebccc7c48dc02871555b7d7d18c3e9fbeea` |
+| `provider.json` | `a4b5f26558609b4204b97d125d88551b77550d5727489521711b27a12e2df255` |
+| Client 的 `agent-context-http.ts` | `dcebbb4ce14e7b091391dfb544034b162017c755f5f3acffa00803ce6223fcc0` |
+| Go 的 `runtime/powerx/agentcontext/transport.go` | `fda044cec186fb9bf2f7906edc8f6563cceac42251a40193afb60ca8c5cb1249` |
+
+Core 的 035 反馈记录了另一份生成文件的摘要 `6e15f7ff41a081e60569b24a2b56dadadd6a3041d4ddf113f13b8e0f7385e9e0`。本次正式文件导出 `schemaVersion`，使用冻结的 034 v1.0.2 原文重生成并逐字节对照，覆盖 23 个 HTTP 操作和 229 条规则。从 `export const httpMethods` 开始到文件末尾的摘要为 `64faf441332d32a01fb13abbc53cea5c9082e7ed406a78965503d786b79fb203`。请 Core 用实际安装文件复核，旧记录只含摘要，无法据此判定旧文件与本次生成物的全部差异。
+
 ## 请 Core 使用正式依赖复验
 
 1. 在原隔离联合用例中移除 Framework 源码替换与旧校验器。验证实际解析的 Go 版本和模块校验值，以及两个前端包的版本。Go 的 `contract.SchemaVersion` 与前端 `AgentContext.schemaVersion` 均为 `1.0.2`。使用原有合成项目和已授权会话。先保留写入开关关闭。
@@ -13,12 +41,12 @@ Core 冻结提交 `1b8b25d91a06dc44d2c05bb44cfccd9e68eac439`。线协议仍为 `
 
 ## Core 原有测试入口
 
-在启用 `powerx_agentcontext` 的原隔离验证入口，优先复跑以下用例。应使用正式模块且移除临时源码替换。不要为测试改动真实项目、授权或客户数据。
+在原隔离验证入口启用 `powerx_agentcontext`。服务客户端验收同时启用 `project_client_acceptance`，确认输出中能看到两个测试实际运行。应使用正式模块且移除临时源码替换。不要为测试改动真实项目、授权或客户数据。
 
 | Core 后端包 | 用例 |
 |---|---|
 | `internal/service/agent_project` | `TestJ1RejectZero`、`TestJ1ReceiptMatchesExplicitSelection`、`TestJ1ProviderGrantAndLostReceipt` |
-| `internal/transport/http/openapi/capability_registry` | `TestProjectServiceTypedClient`，检查成功解包及撤权后拒绝 |
+| `internal/transport/http/openapi/capability_registry` | `TestProjectServiceEnvelope` 和 `TestProjectServiceTypedClient`，检查成功解包及撤权后拒绝 |
 
 ## 回交证据
 

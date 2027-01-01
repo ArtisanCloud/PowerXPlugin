@@ -15,6 +15,8 @@
 
 接入时在各自模块目录使用下方精确版本，提交依赖锁。Home 对全新无锁的 Nuxt 生成项目使用 Node 22.23.5、npm 11.9.0。npm 10.9.9 在同一环境解析此依赖树时出现 `edgesOut` 错误，上一版本也能复现。保留现有锁的项目按原流程验证。正式消费端移除临时替换，并用 `GOWORK=off go list -m -json` 和 `npm ls` 核验实际来源。Core 与插件的依赖由各自维护者更新。
 
+仅对首次生成且没有锁文件的 Nuxt 项目，安装后再运行 `npm install --package-lock-only --ignore-scripts --include=optional`，核对 `cac`、`commander` 等传递依赖已完整写入。用 `npm ci --include=optional` 验证同一份锁可复现，再提交锁文件。已有项目无需因此重建依赖树。
+
 ```sh
 go get github.com/ArtisanCloud/PowerXPlugin/framework/backend/go@v0.0.33
 npm install --save-exact @artisan-cloud/plugin-framework-client@0.0.17 @artisan-cloud/plugin-framework-admin@0.0.17

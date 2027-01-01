@@ -11,6 +11,15 @@ Core 冻结提交 `1b8b25d91a06dc44d2c05bb44cfccd9e68eac439`。线协议仍为 `
 5. 通过已授权的服务身份走真实调用链，核对 `/api/v1/tenant/invocations` 的 `data.status=completed`、`data.protocol_used=core_internal`、`data.fallback_used=false`，直接读取 `data.result`。在受控替身中验证旧状态、只有 `payload.result`、结果缺失、路由不符及缺失路由证据均不会被当成成功。
 6. 用中文和英文面板检查部分放弃后可继续处理、全部放弃后显示空状态及历史为空。断线后按原键查证，回读最新授权视图。确认双方校验器、授权、持久化和回退路径后再按授权启用。
 
+## Core 原有测试入口
+
+在启用 `powerx_agentcontext` 的原隔离验证入口，优先复跑以下用例。应使用正式模块且移除临时源码替换。不要为测试改动真实项目、授权或客户数据。
+
+| Core 后端包 | 用例 |
+|---|---|
+| `internal/service/agent_project` | `TestJ1RejectZero`、`TestJ1ReceiptMatchesExplicitSelection`、`TestJ1ProviderGrantAndLostReceipt` |
+| `internal/transport/http/openapi/capability_registry` | `TestProjectServiceTypedClient`，检查成功解包及撤权后拒绝 |
+
 ## 回交证据
 
 请记录 Core 版本、Framework 三项实际版本与校验值、运行范围、请求及回执的脱敏关联标识、变更前后事实版本、历史条数、候选状态、事件数和服务响应结构。不要转发令牌、签名、客户内容或业务凭据。

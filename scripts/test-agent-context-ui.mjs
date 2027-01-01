@@ -422,7 +422,12 @@ async function rejectFirst(width, theme, locale, scenario) {
     slot.state = 'missing'
     slot.version = 1
   }
-  view.decision = { ...http.DecideChange.response, data: entry.response }
+  // Exercise a mismatched success envelope and idempotent recovery on narrow screens.
+  const mismatched = scenario === 'reject_some' && width === 390
+  view.decision = {
+    ...http.DecideChange.response,
+    data: mismatched ? recordings.reject_all.response : entry.response,
+  }
   const page = await mount(width, theme, locale, 'airside', view)
   try {
     const by = (id) => test(page, id)
@@ -434,13 +439,23 @@ async function rejectFirst(width, theme, locale, scenario) {
     await by('reject').click()
     assert.equal(await page.evaluate(() => recorded.length), 0)
     await by('reject').click()
+    if (mismatched) {
+      await by('retry-submit').waitFor()
+      assert.equal(await page.evaluate(() => window.state.readBack), undefined)
+      assert.deepEqual(await page.evaluate(() => window.state.view.changes), view.view.changes)
+      await page.evaluate((receipt) => {
+        window.state.decision.data = receipt
+      }, entry.response)
+      await by('retry-submit').click()
+    }
     await page.waitForFunction(() => window.state.readBack !== undefined)
     const result = await page.evaluate(() => ({
       calls: window.recorded,
       receipt: window.state.readBack,
       view: window.state.view,
     }))
-    assert.equal(result.calls.length, 1)
+    assert.equal(result.calls.length, mismatched ? 2 : 1)
+    if (mismatched) assert.deepEqual(result.calls[0], result.calls[1])
     assert.deepEqual(result.calls[0].intent.body, entry.request)
     assert.deepEqual(result.receipt, entry.response)
     assert.deepEqual(result.view.changes, [entry.response.change])

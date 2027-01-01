@@ -272,19 +272,39 @@ function matchesTarget(id: OperationID, ids: string[], data: unknown) {
   })
 }
 
-// The response schema cannot compare a receipt with the decision that produced it.
-function matchesDecision(receipt: Receipt, decision: Decision) {
+// Compare a replay with its original request, never the current fact watermark.
+function matchesReceipt(receipt: Receipt, request: Decision | Proposal) {
+  const nil = '00000000-0000-0000-0000-000000000000'
+  if (receipt.receipt_uuid === nil || receipt.revision_uuids.includes(nil)) return false
+  if ('operations' in request)
+    return (
+      receipt.revision === request.expected_revision + 1 &&
+      receipt.revision_uuids.length === request.operations.length
+    )
+
   const change = receipt.change
-  if (!change || change.version !== decision.expected_change_version + 1) return false
-  const status = decision.action === 'reject' ? 'rejected' : 'confirmed'
-  const items = new Map(change.items.map((item) => [item.item_uuid, item.status]))
+  const adopting = request.action === 'confirm'
+  const selected = new Set(request.item_uuids)
   if (
-    items.size !== change.items.length ||
-    !decision.item_uuids.every((id) => items.get(id) === status)
+    !change ||
+    change.base_revision !== request.expected_revision ||
+    change.version !== request.expected_change_version + 1 ||
+    receipt.revision !== request.expected_revision + (adopting ? 1 : 0) ||
+    receipt.revision_uuids.length !== (adopting ? selected.size : 0)
   ) return false
-  return decision.action === 'reject'
-    ? receipt.revision === decision.expected_revision && receipt.revision_uuids.length === 0
-    : receipt.revision > decision.expected_revision && receipt.revision_uuids.length > 0
+
+  const seen = new Set<string>()
+  for (const { item_uuid, status } of change.items) {
+    if (item_uuid === nil || seen.has(item_uuid)) return false
+    seen.add(item_uuid)
+    if (selected.delete(item_uuid)) {
+      if (status !== (adopting ? 'confirmed' : 'rejected')) return false
+    } else if (status !== (adopting ? 'conflicted' : 'pending')) {
+      // Only a later decision can preserve a previously rejected, unselected item.
+      if (request.expected_change_version === 1 || status !== 'rejected') return false
+    }
+  }
+  return selected.size === 0
 }
 
 function unwrap<T>(id: OperationID, ids: string[], value: unknown, body?: unknown): T {
@@ -300,7 +320,8 @@ function unwrap<T>(id: OperationID, ids: string[], value: unknown, body?: unknow
   if (
     !matchesRule(method.response, value) ||
     !matchesTarget(id, ids, envelope.data) ||
-    (id === 'DecideChange' && !matchesDecision(envelope.data as unknown as Receipt, body as Decision))
+    ((id === 'DecideChange' || id === 'SaveManual') &&
+      !matchesReceipt(envelope.data as unknown as Receipt, body as Decision | Proposal))
   ) {
     // A malformed write response cannot establish whether the server committed.
     throw new ContextError(method.method === 'GET' ? 'INVALID_STATE' : 'AUTHORITY_UNAVAILABLE')

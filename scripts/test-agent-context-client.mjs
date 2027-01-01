@@ -68,6 +68,33 @@ for (const bad of zero.invalid) await assert.rejects(attempt(bad), unknownWrite)
 const partial = zero.reject_some.response
 await assert.rejects(attempt(partial, { ...zero.reject_some.request, action: 'confirm' }), unknownWrite)
 await assert.rejects(attempt(partial, zero.reject_all.request), unknownWrite)
+// A structurally valid receipt may still describe a different decision.
+await assert.rejects(attempt(zero.reject_all.response), unknownWrite)
+const nil = '00000000-0000-0000-0000-000000000000'
+await assert.rejects(attempt({ ...partial, receipt_uuid: nil }), unknownWrite)
+const acceptRest = {
+  action: 'confirm',
+  expected_change_version: partial.change.version,
+  expected_revision: 0,
+  item_uuids: [partial.change.items[0].item_uuid],
+}
+const accepted = structuredClone(partial)
+accepted.change.items[0].status = 'confirmed'
+accepted.change.version++
+accepted.revision = 1
+accepted.receipt_uuid = http.DecideChange.response.data.receipt_uuid
+accepted.revision_uuids = http.DecideChange.response.data.revision_uuids
+const nextKey = http.DecideChange.headers['Idempotency-Key']
+assert.deepEqual(await decide(accepted, acceptRest, nextKey), accepted)
+assert.deepEqual(await attempt(partial), partial)
+for (const bad of [
+  { ...accepted, revision: 2 },
+  { ...accepted, revision_uuids: [nil] },
+  { ...accepted, change: { ...accepted.change, base_revision: 1 } },
+]) await assert.rejects(decide(bad, acceptRest, nextKey), unknownWrite)
+const overreach = structuredClone(accepted)
+overreach.change.items[1].status = 'confirmed'
+await assert.rejects(decide(overreach, acceptRest, nextKey), unknownWrite)
 for (const change of [
   { ...partial.change, version: 3 },
   { ...partial.change, items: [partial.change.items[1], partial.change.items[1]] },
@@ -99,6 +126,9 @@ for (const first of states) {
 assert.equal(allowed, 3)
 for (const bad of [
   { ...http.SaveManual.response.data, revision: 0 },
+  { ...http.SaveManual.response.data, revision: http.SaveManual.body.expected_revision + 2 },
+  { ...http.SaveManual.response.data, revision_uuids: [nil] },
+  { ...http.SaveManual.response.data, revision_uuids: [partial.receipt_uuid, partial.context_uuid] },
   { ...http.SaveManual.response.data, revision_uuids: [] },
   { ...http.SaveManual.response.data, change: partial.change },
 ]) {
